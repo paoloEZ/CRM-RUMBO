@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rumbo</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+             font-family: system-ui, sans-serif; background: #f7f7fb; color: #1d1b4b; }
+      main { text-align: center; }
+      h1 { color: #3b37b0; margin-bottom: .25rem; }
+      #salud { color: #0b6f78; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Rumbo</h1>
+      <p>Entorno de desarrollo. La aplicación llega en T-06.</p>
+      <p>Backend: <span id="salud">consultando…</span></p>
+    </main>
+    <script type="module">
+      const marca = document.getElementById("salud");
+      fetch("/api/salud")
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => (marca.textContent = d.estado))
+        .catch(() => (marca.textContent = "sin respuesta"));
+    </script>
+  </body>
+</html>

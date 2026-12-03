@@ -1,0 +1,44 @@
+# Datos reales: nunca al repositorio (contienen datos personales)
+data/
+datos/
+*.xlsx
+*.xls
+*.csv
+!docs/05-backlog-demo/backlog-demo.csv
+!docs/06-datos-de-origen/plantilla-maestra.xlsx
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.log
+
+# Docker y bases locales
+pgdata/
+*.dump
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+~$*

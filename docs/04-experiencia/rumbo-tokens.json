@@ -1,0 +1,306 @@
+{
+ "name": "Rumbo",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Claro"
+   },
+   {
+    "id": "dark",
+    "name": "Oscuro"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "surface-page",
+    "value": {
+     "light": "#F5F6FA",
+     "dark": "#111320"
+    },
+    "usage": "Fondo de la aplicación, detrás de columnas y tarjetas."
+   },
+   {
+    "name": "surface-card",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#191C2B"
+    },
+    "usage": "Tarjetas, columnas de la bandeja, diálogos. Fondo por defecto del texto."
+   },
+   {
+    "name": "surface-sunken",
+    "value": {
+     "light": "#ECEEF4",
+     "dark": "#0C0E17"
+    },
+    "usage": "Zonas hundidas: compositor del chat, burbuja del prospecto, filas alternas."
+   },
+   {
+    "name": "line",
+    "value": {
+     "light": "#D8DBE5",
+     "dark": "#2B3044"
+    },
+    "usage": "Divisores decorativos entre filas y columnas. No sirve como borde de control (contraste 1.4:1)."
+   },
+   {
+    "name": "line-strong",
+    "value": {
+     "light": "#868CA0",
+     "dark": "#6E7590"
+    },
+    "usage": "Bordes de campos, casillas y botones secundarios (3:1 o más sobre surface-card y surface-page)."
+   },
+   {
+    "name": "ink",
+    "value": {
+     "light": "#1A1D2B",
+     "dark": "#ECEEF6"
+    },
+    "usage": "Texto principal sobre cualquier superficie."
+   },
+   {
+    "name": "ink-muted",
+    "value": {
+     "light": "#565C70",
+     "dark": "#A2A8BD"
+    },
+    "usage": "Texto secundario: horas, metadatos, ayudas. 5.7:1 o más en todas las superficies."
+   },
+   {
+    "name": "brand",
+    "value": {
+     "light": "#3B37B0",
+     "dark": "#8E8BF5"
+    },
+    "usage": "Color de marca: acción principal, elemento seleccionado, burbuja del operador, enlaces."
+   },
+   {
+    "name": "on-brand",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#111320"
+    },
+    "usage": "Texto e iconos sobre brand."
+   },
+   {
+    "name": "brand-soft",
+    "value": {
+     "light": "#E7E6FA",
+     "dark": "#25244D"
+    },
+    "usage": "Fondo suave de marca: fila seleccionada, chips de etapa activa. Texto en ink o brand."
+   },
+   {
+    "name": "accent",
+    "value": {
+     "light": "#0B6F78",
+     "dark": "#4CC9D1"
+    },
+    "usage": "Acento: todo lo que hace la IA (marca \"IA\", borde de sugerencias, datos sugeridos). Siempre acompañado del texto \"IA\"."
+   },
+   {
+    "name": "accent-soft",
+    "value": {
+     "light": "#E1F4F5",
+     "dark": "#11343A"
+    },
+    "usage": "Fondo de sugerencias y datos sugeridos por la IA. Texto en ink o accent."
+   },
+   {
+    "name": "positive",
+    "value": {
+     "light": "#1E6E3E",
+     "dark": "#57C785"
+    },
+    "usage": "Estado positivo: operador disponible, lead inscrito, derivación confirmada. Siempre con texto."
+   },
+   {
+    "name": "positive-soft",
+    "value": {
+     "light": "#E5F3EA",
+     "dark": "#123323"
+    },
+    "usage": "Fondo de estados positivos."
+   },
+   {
+    "name": "warning",
+    "value": {
+     "light": "#9A5700",
+     "dark": "#F0A83C"
+    },
+    "usage": "Advertencia: tiempo por vencer, operador en pausa, ventana de 24 h por cerrar. Siempre con texto."
+   },
+   {
+    "name": "warning-soft",
+    "value": {
+     "light": "#FDF0DC",
+     "dark": "#3A2A10"
+    },
+    "usage": "Fondo de advertencias y de las notas internas del chat."
+   },
+   {
+    "name": "critical",
+    "value": {
+     "light": "#B3261E",
+     "dark": "#F2766B"
+    },
+    "usage": "Crítico: primera respuesta vencida, derivación vencida, envío fallido. Siempre con texto."
+   },
+   {
+    "name": "critical-soft",
+    "value": {
+     "light": "#FCE9E7",
+     "dark": "#3B1716"
+    },
+    "usage": "Fondo de estados críticos."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "sans": "\"Figtree\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+   "mono": "\"JetBrains Mono\", ui-monospace, Consolas, monospace"
+  },
+  "groups": [
+   {
+    "name": "Interfaz",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "display",
+      "fontSize": "32px",
+      "lineHeight": "36px",
+      "fontWeight": 700,
+      "usage": "Cifras grandes del tablero en vivo.",
+      "sample": "128 en cola"
+     },
+     {
+      "name": "title",
+      "fontSize": "20px",
+      "lineHeight": "28px",
+      "fontWeight": 600,
+      "usage": "Título de pantalla.",
+      "sample": "Bandeja"
+     },
+     {
+      "name": "subtitle",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "usage": "Encabezados de columna y de tarjeta; nombre del contacto en el chat.",
+      "sample": "Niz · Guayaramerín"
+     },
+     {
+      "name": "body",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "usage": "Texto de mensajes, formularios y tablas.",
+      "sample": "¿En qué ciudad te gustaría estudiar?"
+     },
+     {
+      "name": "body-strong",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 600,
+      "usage": "Énfasis dentro del cuerpo; etiquetas de campos.",
+      "sample": "Carrera de interés"
+     },
+     {
+      "name": "small",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "usage": "Filas de la bandeja, metadatos. Tamaño mínimo de lectura en la bandeja.",
+      "sample": "Último mensaje hace 4 min"
+     },
+     {
+      "name": "caption",
+      "fontSize": "12px",
+      "lineHeight": "16px",
+      "fontWeight": 600,
+      "letterSpacing": "0.02em",
+      "usage": "Chips de estado y etapa; contadores. Nunca para párrafos.",
+      "sample": "POR VENCER"
+     }
+    ]
+   },
+   {
+    "name": "Código",
+    "family": "mono",
+    "styles": [
+     {
+      "name": "mono",
+      "fontSize": "13px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "usage": "Teléfonos E.164, CI, IDs en la bitácora.",
+      "sample": "+591 7300 0001"
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Separación entre icono y texto; dentro de chips."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Entre elementos de una fila; padding de chips y botones pequeños."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Padding de filas de la bandeja y de burbujas de mensaje."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Padding de tarjetas y columnas."
+   },
+   {
+    "name": "space-6",
+    "value": "24px",
+    "usage": "Separación entre secciones de una columna."
+   },
+   {
+    "name": "space-8",
+    "value": "32px",
+    "usage": "Márgenes de pantalla en el tablero y la administración."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-sm",
+    "value": "4px",
+    "usage": "Campos de formulario y chips de etapa."
+   },
+   {
+    "name": "radius-md",
+    "value": "8px",
+    "usage": "Botones, tarjetas, filas seleccionadas."
+   },
+   {
+    "name": "radius-lg",
+    "value": "16px",
+    "usage": "Burbujas de mensaje y diálogos."
+   },
+   {
+    "name": "radius-pill",
+    "value": "999px",
+    "usage": "Indicador de estado del operador y contadores."
+   }
+  ]
+ }
+}

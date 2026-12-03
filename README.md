@@ -9,8 +9,12 @@ CRM propio para la Unidad de Marketing y Telemarketing de UNITEPC (9 sedes en Bo
 | Carpeta | Contenido |
 |---|---|
 | [`docs/`](docs/README.md) | Paquete de diseño: visión, especificación funcional, modelo de datos y esquema PostgreSQL, diseño de la IA, experiencia y pantallas, backlog de la demo y análisis de los Excel de origen |
+| [`backend/`](backend/README.md) | API en FastAPI: webhooks de Meta, asignación, tiempo real, IA |
+| [`frontend/`](frontend/README.md) | Aplicación web en React + TypeScript + Vite |
+| [`infra/`](infra/README.md) | Docker Compose, PostgreSQL, Cloudflare Tunnel |
+| [`n8n/`](n8n/README.md) | Flujos exportados de n8n |
 
-Cuando empiece el desarrollo se sumarán `backend/` (FastAPI), `frontend/` (React + TypeScript + Vite), `infra/` (Docker Compose, Cloudflare Tunnel) y `n8n/` (flujos).
+Cómo se trabaja (ramas, mensajes de commit, revisión): [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Arquitectura en una línea
 

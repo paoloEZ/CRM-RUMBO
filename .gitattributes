@@ -1,0 +1,22 @@
+# Finales de línea LF en el repositorio, también al trabajar en Windows
+* text=auto eol=lf
+
+# Scripts de Windows con CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binarios
+*.xlsx binary
+*.xls  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.pdf  binary
+*.woff2 binary
+
+# Diffs legibles
+*.sql  diff=sql
+*.md   diff=markdown
+*.py   diff=python

@@ -2,6 +2,8 @@
 #   docker compose run --rm backend pip freeze > requirements.lock
 fastapi>=0.120,<1
 pydantic>=2.9,<3
+# Zonas horarias (America/La_Paz): la imagen python:slim no trae la base del sistema.
+tzdata>=2025.2
 uvicorn[standard]>=0.38,<1
 sqlalchemy>=2.0.40,<2.1
 alembic>=1.16,<2

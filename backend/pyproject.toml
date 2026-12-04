@@ -1,0 +1,18 @@
+[project]
+name = "rumbo-backend"
+version = "0.1.0"
+description = "Backend de Rumbo, el CRM de Marketing y Telemarketing"
+requires-python = ">=3.12"
+# Las dependencias se instalan desde requirements.txt y requirements-dev.txt.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]

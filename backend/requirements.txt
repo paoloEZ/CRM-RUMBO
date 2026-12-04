@@ -1,5 +1,7 @@
-# Dependencias del backend. En T-04 se pasan a pyproject.toml con versiones fijadas en un lockfile.
+# Dependencias del backend, con rangos de versión. Para fijar las versiones exactas (con red):
+#   docker compose run --rm backend pip freeze > requirements.lock
 fastapi>=0.120,<1
+pydantic>=2.9,<3
 uvicorn[standard]>=0.38,<1
 sqlalchemy>=2.0.40,<2.1
 alembic>=1.16,<2

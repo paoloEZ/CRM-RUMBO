@@ -34,7 +34,7 @@ Ordenado por prioridad. Dentro de cada grupo, en el orden en que conviene constr
 | | **Imprescindible** | | | | **71,5** | |
 | T-01 ✅ | Fundaciones | Repositorio Git y estructura | Monorepo backend/, frontend/, infra/, docs/; README y convenciones de commits | — | 1 | — |
 | T-02 ✅ | Fundaciones | docker-compose de desarrollo | PostgreSQL 16 con pgvector, backend, frontend, n8n y Metabase; archivo .env de ejemplo | RNF-11 | 3 | T-01 |
-| T-03 | Fundaciones | Migración inicial | Alembic con esquema_v1.sql y datos iniciales; comando para recrear la base | — | 2 | T-02 |
+| T-03 ✅ | Fundaciones | Migración inicial | Alembic con esquema_v1.sql y datos iniciales; comando para recrear la base | — | 2 | T-02 |
 | T-04 | Fundaciones | Base del backend | FastAPI: configuración, sesión de base de datos, /salud, logs estructurados, pytest | RNF-12 | 3 | T-03 |
 | T-05 | Fundaciones | Inicio de sesión y roles | Login, sesión con expiración, Argon2, permisos por rol; usuarios de prueba por script | HU-34, RNF-05 | 2 | T-04 |
 | T-08 | Fundaciones | Catálogos provisionales | Las 8 sedes, carreras, oferta y periodo 1/2027 con datos provisionales; parejas por sede por script | HU-37, HU-41 | 1,5 | T-03 |

@@ -48,8 +48,8 @@ services:
       META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
       META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
       META_WHATSAPP_PHONE_NUMBER_ID: ${META_WHATSAPP_PHONE_NUMBER_ID:-}
-    # Código montado: los cambios se recargan solos
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    # Aplica las migraciones pendientes y arranca con recarga automática (código montado)
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
     volumes:
       - ./backend:/app
     ports:

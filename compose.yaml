@@ -41,6 +41,8 @@ services:
       DATABASE_URL: postgresql+psycopg://crm_app:${CRM_APP_PASSWORD}@db:5432/crm
       DATABASE_URL_MIGRACIONES: postgresql+psycopg://crm_migraciones:${CRM_MIGRACIONES_PASSWORD}@db:5432/crm
       ZONA_HORARIA: America/La_Paz
+      LOG_FORMATO: ${LOG_FORMATO:-texto}    # en desarrollo, legible; en producción, json
+      LOG_NIVEL: ${LOG_NIVEL:-INFO}
       WATCHFILES_FORCE_POLLING: "true"   # recarga fiable con carpetas montadas en Windows
       SECRETO_SESION: ${SECRETO_SESION:?Falta SECRETO_SESION en .env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -49,7 +51,7 @@ services:
       META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
       META_WHATSAPP_PHONE_NUMBER_ID: ${META_WHATSAPP_PHONE_NUMBER_ID:-}
     # Aplica las migraciones pendientes y arranca con recarga automática (código montado)
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log"]
     volumes:
       - ./backend:/app
     ports:

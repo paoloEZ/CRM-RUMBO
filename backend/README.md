@@ -2,13 +2,13 @@
 
 API en **Python + FastAPI** sobre PostgreSQL 16. Recibe los webhooks de Meta, reparte las conversaciones, envía los mensajes, mantiene el tiempo real por WebSocket y llama a Gemini para las funciones de IA.
 
-> Se arma en T-04 (base), T-05 (inicio de sesión) y siguientes. Esta es la estructura prevista.
+> La base (T-04) está lista: configuración, conexión a la base, `/salud`, registros estructurados y pruebas. Los módulos se suman desde T-05.
 
 ```
 backend/
 ├── app/
 │   ├── main.py              # crea la aplicación y monta los routers
-│   ├── nucleo/              # configuración, sesión de BD, seguridad, logs, horario hábil
+│   ├── nucleo/              # config.py, bd.py, logs.py, solicitudes.py (middleware), salud.py; luego seguridad y horario hábil
 │   ├── canales/             # webhooks y envío: WhatsApp, Facebook, Instagram, TikTok
 │   ├── tiempo_real/         # WebSocket para bandeja y supervisión
 │   └── modulos/             # uno por módulo funcional (docs/01, sección 3)
@@ -30,6 +30,25 @@ backend/
 ```
 
 Cada módulo sigue el mismo patrón: `router.py` (endpoints), `servicio.py` (reglas de negocio), `modelos.py` (tablas) y `esquemas.py` (Pydantic).
+
+## Base del backend
+
+- **Configuración** (`app/nucleo/config.py`): se lee de las variables del `.env`. Si falta una obligatoria, el backend no arranca y dice cuál. Los secretos nunca se imprimen. En producción exige un `SECRETO_SESION` real de 32 caracteres o más.
+- **Base de datos** (`app/nucleo/bd.py`): SQLAlchemy 2 con sesiones síncronas, conectado como `crm_app` y en UTC. Un endpoint pide su sesión con `Depends(obtener_sesion)`.
+- **Salud** (`GET /salud`): versión, entorno, estado de la base y versión del esquema. Responde 503 si la base no contesta; Docker lo usa para marcar el contenedor como sano.
+- **Registros** (`app/nucleo/logs.py`): una línea JSON por evento (o texto legible en desarrollo, `LOG_FORMATO=texto`), con el identificador de la solicitud. Cada solicitud HTTP queda registrada con método, ruta sin la query, estado y duración; la respuesta lleva el encabezado `X-Request-ID`. Nunca se registran textos de mensajes, teléfonos ni nombres.
+- **Errores**: un error no controlado responde 500 con un mensaje genérico y el `id_solicitud`, para buscarlo en los registros.
+- **Documentación de la API**: http://localhost:8000/docs (desactivada en producción).
+
+### Pruebas y estilo
+
+```bash
+docker compose exec backend pytest          # todas las pruebas, incluida la integración con la base
+docker compose exec backend ruff check .    # estilo y errores comunes
+docker compose exec backend ruff format .   # formato
+```
+
+Las pruebas que necesitan la base se saltan solas si no hay conexión.
 
 ## Migraciones
 

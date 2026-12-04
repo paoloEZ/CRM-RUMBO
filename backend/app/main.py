@@ -1,15 +1,61 @@
 """Punto de entrada del backend de Rumbo.
 
-Por ahora solo responde el chequeo de salud para que Docker sepa que el
-contenedor está vivo. La configuración, la base de datos y los registros
-estructurados llegan en T-04.
+`aplicacion` es la app de FastAPI; `app` es la misma envuelta por el
+middleware de solicitudes, que queda por fuera de todo para que incluso los
+errores 500 lleven su identificador de solicitud. Uvicorn sirve `app.main:app`.
 """
 
-from fastapi import FastAPI
+from __future__ import annotations
 
-app = FastAPI(title="Rumbo CRM", version="0.1.0")
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app import __version__
+from app.nucleo import salud
+from app.nucleo.bd import cerrar_motor
+from app.nucleo.config import Config, obtener_config
+from app.nucleo.logs import configurar_logs, id_solicitud_actual
+from app.nucleo.solicitudes import MiddlewareSolicitudes
+
+registro = logging.getLogger("rumbo")
 
 
-@app.get("/salud", tags=["sistema"])
-def salud() -> dict[str, str]:
-    return {"estado": "ok"}
+async def error_interno(_: Request, error: Exception) -> JSONResponse:
+    registro.error("error no controlado", exc_info=error)
+    return JSONResponse(
+        {"error": "Ocurrió un error interno.", "id_solicitud": id_solicitud_actual.get()},
+        status_code=500,
+    )
+
+
+def crear_aplicacion(config: Config | None = None) -> FastAPI:
+    config = config or obtener_config()
+    configurar_logs(config.log_formato, config.log_nivel)
+
+    @asynccontextmanager
+    async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+        registro.info("backend iniciado", extra={"datos": {"version": __version__, "entorno": config.entorno}})
+        yield
+        cerrar_motor()
+        registro.info("backend detenido")
+
+    aplicacion = FastAPI(
+        title="Rumbo CRM",
+        version=__version__,
+        lifespan=ciclo_de_vida,
+        # La documentación interactiva solo fuera de producción
+        docs_url=None if config.es_produccion else "/docs",
+        redoc_url=None,
+        openapi_url=None if config.es_produccion else "/openapi.json",
+    )
+    aplicacion.add_exception_handler(Exception, error_interno)
+    aplicacion.include_router(salud.router)
+    return aplicacion
+
+
+aplicacion = crear_aplicacion()
+app = MiddlewareSolicitudes(aplicacion)

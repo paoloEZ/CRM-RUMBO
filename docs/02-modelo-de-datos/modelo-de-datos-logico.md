@@ -1,13 +1,13 @@
 # 02 · Modelo de datos lógico
 
-**CRM de Marketing y Telemarketing** · Versión 0.5 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.7 (borrador) · 3 de diciembre de 2026
 
 Este documento explica **qué datos guarda el sistema y por qué están organizados así**. Lo acompañan dos archivos:
 
 | Archivo | Para qué sirve |
 |---|---|
 | [`esquema_v1.sql`](esquema_v1.sql) | El modelo como SQL ejecutable en PostgreSQL 16 + pgvector. Base de la primera migración. |
-| [`anexo-diccionario-de-datos.md`](anexo-diccionario-de-datos.md) | Las 41 tablas y sus 355 columnas, con tipo, nulabilidad, claves y descripción. Generado desde la base, no se edita a mano. |
+| [`anexo-diccionario-de-datos.md`](anexo-diccionario-de-datos.md) | Las 43 tablas y sus 369 columnas, con tipo, nulabilidad, claves y descripción. Generado desde la base, no se edita a mano. |
 
 Las reglas citadas (`RN-xx`, `HU-xx`) están en la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md).
 
@@ -36,6 +36,9 @@ Las reglas citadas (`RN-xx`, `HU-xx`) están en la [especificación funcional](.
 | D17 | **El inscrito no necesita CI.** Unicidad por CI cuando existe; si no, por teléfono + nombre normalizado (índices únicos parciales). | El informe de Plataforma no trae CI (documento 06, H7). |
 | D18 | **El BSUID es la identidad de WhatsApp** (`contacto_identidad.externo_id`) y el contacto puede no tener teléfono. | Con los nombres de usuario de WhatsApp, el teléfono puede no llegar (documento 06, H2). |
 | D19 | **Empezar limpio** (RN-47): de los Excel solo se importa la persona y su interés, con una etiqueta de origen y la marca `sin_whatsapp`. Historiales, gestiones y campañas pasadas quedan en los archivos. | Los Excel son materia prima para las campañas que vienen, no un pasado a reconstruir. Así el CRM arranca con datos limpios y procesos propios. |
+| D20 | **Equipos por sede como relación simple** `usuario_sede`, sin tabla de equipos. El desborde es un parámetro. | El equipo de una sede son sus operadores: no hace falta otra entidad. Un operador puede cubrir varias sedes, y cambiar las parejas es editar filas. La sede de la conversación se deduce de la línea (o del lead en las corporativas), así que no se guarda dos veces. |
+| D21 | **Las respuestas desde la app se guardan como mensajes** con autor `app` y sin usuario. | En coexistencia, alguien puede responder desde WhatsApp Web sin pasar por el CRM. Guardarlas mantiene el historial completo, detiene el temporizador y evita que otro operador responda lo mismo. No se inventa un autor que el CRM no conoce. |
+| D22 | **El informe diario se calcula, no se captura.** Vista `rpt_jornada` con las columnas del formato de la unidad; solo lo que el CRM no ve va en la tabla `jornada`. Gestiones con `proposito` y lead con `intencion_inscripcion_en`. | Las cifras quedan verificables (regla de la unidad) y nadie llena una planilla. Una fila por funcionario, sede y día porque cada pareja cubre dos sedes. Si la vista se vuelve lenta con el volumen, se materializa cada noche sin cambiar Metabase. |
 
 ---
 
@@ -57,6 +60,8 @@ erDiagram
     CONVERSACION ||--o{ CONVERSACION_ASIGNACION : "historial de"
     USUARIO ||--o{ CONVERSACION_ASIGNACION : "atiende"
     USUARIO |o--o{ CONVERSACION : "asignada a"
+    USUARIO }o--o{ SEDE : "equipo de (usuario_sede)"
+    USUARIO ||--o{ JORNADA : "cierra"
     CONTACTO ||--o{ LEAD : "un lead por periodo"
     PERIODO ||--o{ LEAD : "del periodo"
     CARRERA |o--o{ LEAD : "interés principal"
@@ -127,7 +132,7 @@ Tablas de soporte que no aparecen en los diagramas: `departamento`, `oferta`, `m
 
 | Dominio | Tabla | Qué guarda | Reglas |
 |---|---|---|---|
-| Catálogos | `departamento` | Los 9 departamentos (datos iniciales incluidos) | — |
+| Catálogos | `departamento` | Los 9 departamentos de Bolivia, para la residencia del contacto (datos iniciales incluidos) | — |
 | | `sede` | Sedes o campus | HU-37 |
 | | `carrera` | Programas académicos | HU-37 |
 | | `oferta` | Qué carrera se dicta en qué sede y modalidad | HU-37 |
@@ -139,6 +144,8 @@ Tablas de soporte que no aparecen en los diagramas: `departamento`, `oferta`, `m
 | | `etiqueta` | Etiquetas libres de segmentación | — |
 | Usuarios | `usuario` | Personas que usan el CRM, rol, disponibilidad y datos de la rotación | RN-01, RN-03 |
 | | `usuario_estado_historial` | Cambios de disponibilidad | HU-05 |
+| | `usuario_sede` | Equipo responsable de cada sede | RN-80, HU-41 |
+| | `jornada` | Lo que el operador agrega al cerrar el día: comentarios de las páginas, otros recibidos, observaciones | RN-84, HU-45 |
 | Configuración | `parametro` | Parámetros configurables (datos iniciales incluidos) | Sección 6 de la especificación |
 | | `horario_atencion` | Franjas de atención humana (datos iniciales incluidos) | RN-05, RN-09 |
 | | `feriado` | Días sin atención | RN-05 |
@@ -158,8 +165,8 @@ Tablas de soporte que no aparecen en los diagramas: `departamento`, `oferta`, `m
 | | `lead_interes` | Carreras de interés adicionales | RN-20 |
 | | `lead_etapa_historial` | Cada cambio de etapa | HU-16 |
 | Atención | `conversacion` | Episodios de atención, estado y tiempos | RN-05, RN-12 a RN-16 |
-| | `conversacion_asignacion` | Quién atendió y por qué | HU-11 |
-| | `mensaje` | Mensajes y notas internas | RN-10, RN-17, RN-18 |
+| | `conversacion_asignacion` | Quién atendió y por qué (incluye el motivo `desborde`) | HU-11, RN-81 |
+| | `mensaje` | Mensajes y notas internas, incluidas las respuestas desde la app | RN-10, RN-17, RN-18, RN-19 |
 | | `media` | Archivos recibidos y enviados | — |
 | Derivaciones | `derivacion` | Casos enviados a Plataforma | RN-50 a RN-53 |
 | Repositorio | `articulo` | Fichas, promociones, guiones | RN-60 a RN-63 |
@@ -192,6 +199,9 @@ Lo que la base de datos puede garantizar, lo garantiza ella. El resto queda en e
 | Atajo único entre publicados (RN-63) | Índice único parcial | — |
 | Bitácora inmutable (RN-91) | Trigger que rechaza `UPDATE` y `DELETE` | Registrar cada acción sensible |
 | Rotación equitativa (RN-03) | — | Consulta de la sección 5.1 con bloqueo de fila |
+| Equipo primero y desborde (RN-80, RN-81) | Un operador una sola vez por sede (`PRIMARY KEY`) | Consulta de la sección 5.1: equipo primero, el resto solo con desborde |
+| Informe diario verificable (RN-82) | Un cierre de jornada por funcionario, día y sede (`UNIQUE`); cantidades no negativas | Vista `rpt_jornada`: todo lo demás se calcula de los registros |
+| Respuesta desde la app sin autor inventado (RN-19) | `CHECK`: autor `app` ⇒ saliente y sin usuario | Detener el temporizador y aplicar RN-13 al recibir la copia |
 | Temporizadores (RN-05, RN-15, RN-52) | Índices para encontrar lo vencido rápido | Tarea programada cada minuto |
 | No sobrescribir datos confirmados (RN-32) | — | Lógica de importación y de la IA |
 
@@ -199,9 +209,9 @@ Lo que la base de datos puede garantizar, lo garantiza ella. El resto queda en e
 
 ## 5. Consultas clave
 
-### 5.1 Elegir operador por rotación (RN-01 a RN-03)
+### 5.1 Elegir operador: equipo de la sede, rotación y desborde (RN-01 a RN-03, RN-80, RN-81)
 
-Probada contra el esquema. `FOR UPDATE … SKIP LOCKED` evita que dos asignaciones simultáneas elijan al mismo operador cuando le queda un solo lugar.
+Probada contra el esquema (pruebas 31 a 35). Parámetros: `:sede_id`, la sede de la conversación (`coalesce(linea.sede_id, lead.sede_id)`, puede ser nula) y `:desborde`, el valor de `asignacion.desborde_activo`. Primero se ordena al equipo, de modo que el resto solo recibe cuando nadie del equipo es elegible. `FOR UPDATE … SKIP LOCKED` evita que dos asignaciones simultáneas elijan al mismo operador cuando le queda un solo lugar.
 
 ```sql
 WITH tope AS (
@@ -211,32 +221,53 @@ WITH tope AS (
   FROM crm.conversacion
   WHERE estado IN ('asignada', 'en_atencion')
   GROUP BY operador_id
+), equipo AS (
+  SELECT usuario_id FROM crm.usuario_sede WHERE sede_id = :sede_id
 )
-SELECT u.id
+SELECT u.id,
+       CASE WHEN :sede_id IS NOT NULL AND e.usuario_id IS NULL AND EXISTS (SELECT 1 FROM equipo)
+            THEN 'desborde' ELSE 'rotacion' END AS motivo
 FROM crm.usuario u
 CROSS JOIN tope
-LEFT JOIN carga c ON c.operador_id = u.id
+LEFT JOIN carga c  ON c.operador_id = u.id
+LEFT JOIN equipo e ON e.usuario_id = u.id
 WHERE u.activo
   AND u.recibe_asignaciones
   AND u.estado_disponibilidad = 'disponible'
   AND u.ultima_senal_en > now() - interval '2 minutes'
   AND coalesce(c.n, 0) < coalesce(u.tope_conversaciones, tope.t)
   -- AND u.id <> :operador_excluido   (RN-05: excluir a quien dejó vencer la conversación)
-ORDER BY u.ultima_asignacion_en ASC NULLS FIRST, coalesce(c.n, 0), u.id
+  AND (:sede_id IS NULL                          -- sin sede: todos
+       OR e.usuario_id IS NOT NULL               -- del equipo
+       OR NOT EXISTS (SELECT 1 FROM equipo)      -- sede sin equipo: todos
+       OR :desborde)                             -- desborde: el resto, después del equipo
+ORDER BY (e.usuario_id IS NULL), u.ultima_asignacion_en ASC NULLS FIRST, coalesce(c.n, 0), u.id
 LIMIT 1
 FOR UPDATE OF u SKIP LOCKED;
 ```
 
-En la misma transacción: actualizar la conversación (`estado = 'asignada'`, `operador_id`, `asignada_en`, `primera_respuesta_vence_en`), insertar en `conversacion_asignacion` y actualizar `usuario.ultima_asignacion_en`.
+En la misma transacción: actualizar la conversación (`estado = 'asignada'`, `operador_id`, `asignada_en`, `primera_respuesta_vence_en`), insertar en `conversacion_asignacion` con el motivo devuelto y actualizar `usuario.ultima_asignacion_en`. La continuidad (RN-04) se resuelve antes de esta consulta.
 
 ### 5.2 Siguiente conversación de la cola (RN-07)
 
+Para el operador `:operador_id` que acaba de liberar espacio: primero lo de sus sedes, lo que no tiene sede y lo de sedes sin equipo; lo de otras sedes, solo con desborde.
+
 ```sql
-SELECT id FROM crm.conversacion
-WHERE estado = 'en_cola'
-ORDER BY prioridad DESC, abierta_en   -- prioridad: 1 = alta, 0 = normal
+SELECT cv.id
+FROM crm.conversacion cv
+JOIN crm.linea li     ON li.id = cv.linea_id
+LEFT JOIN crm.lead ld ON ld.id = cv.lead_id
+CROSS JOIN LATERAL (SELECT coalesce(li.sede_id, ld.sede_id) AS sede_id) s
+CROSS JOIN LATERAL (
+  SELECT s.sede_id IS NULL
+      OR EXISTS (SELECT 1 FROM crm.usuario_sede us WHERE us.sede_id = s.sede_id AND us.usuario_id = :operador_id)
+      OR NOT EXISTS (SELECT 1 FROM crm.usuario_sede us WHERE us.sede_id = s.sede_id) AS propia
+) p
+WHERE cv.estado = 'en_cola'
+  AND (p.propia OR :desborde)
+ORDER BY NOT p.propia, cv.prioridad DESC, cv.abierta_en   -- prioridad: 1 = alta, 0 = normal
 LIMIT 1
-FOR UPDATE SKIP LOCKED;
+FOR UPDATE OF cv SKIP LOCKED;
 ```
 
 `prioridad` es numérica a propósito: con texto (`'alta'`, `'normal'`), el orden alfabético pondría las normales primero.
@@ -278,7 +309,7 @@ Cada una usa un índice parcial pensado para ella (`ix_conversacion_vence`, `ix_
 
 ## 7. Validación realizada
 
-El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: la columna de embeddings se probó como `real[]` y el índice HNSW se omitió). Resultado: **41 tablas, 2 vistas, datos iniciales cargados, sin errores** (última carga: 3 de diciembre, versión 1.3). Luego se probaron las reglas con datos de ejemplo:
+El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: la columna de embeddings se probó como `real[]` y el índice HNSW se omitió). Resultado: **43 tablas, 4 vistas, datos iniciales cargados, sin errores** (última carga: 4 de diciembre, versión 1.6). Luego se probaron las reglas con datos de ejemplo. Los archivos y el script para repetirlas están en [`pruebas/`](pruebas/README.md):
 
 | # | Prueba | Esperado | Resultado |
 |---|---|---|---|
@@ -311,6 +342,19 @@ El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: l
 | 27 | Base de contactos con etiqueta, país Brasil y colegio; otra sin etiqueta; otra con un país no permitido | La primera aceptada, las otras rechazadas | ✅ |
 | 28 | Contacto sin teléfono identificado por su BSUID | Aceptado | ✅ |
 | 29 | Vista `rpt_lead` con modalidad, medio de conocimiento y colegio | Columnas presentes | ✅ |
+| 30 | El mismo operador dos veces en la misma sede | Rechazo | ✅ Rechazado |
+| 31 | Rotación para una sede con su pareja disponible y otro operador libre hace más tiempo | Elige a la pareja (`rotacion`) | ✅ Correcto |
+| 32 | Pareja en pausa, desborde activo | Elige a otro operador (`desborde`) | ✅ Correcto |
+| 33 | Pareja en pausa, desborde inactivo | Nadie: queda en la cola | ✅ Correcto |
+| 34 | Sede sin equipo, desborde inactivo | Elige entre todos (`rotacion`) | ✅ Correcto |
+| 35 | Línea corporativa sin sede | Elige entre todos (`rotacion`) | ✅ Correcto |
+| 36 | Respuesta desde la app: saliente sin usuario; entrante; con usuario | La primera aceptada, las otras rechazadas | ✅ |
+| 37 | Asignación con motivo `desborde` | Aceptada | ✅ |
+| 38 | Vista `rpt_conversacion`: sede de atención de una línea corporativa (por el lead), desborde y respuesta desde la app | Datos correctos | ✅ |
+| 39 | Parámetro de desborde y horario de domingo cargados | Presentes | ✅ |
+| 40 | Cola (consulta 5.2): el operador recibe primero lo de sus sedes, lo sin sede y lo de sedes sin equipo, por orden de llegada; lo de otras sedes, solo con desborde | Orden correcto con y sin desborde | ✅ |
+| 41 | Informe diario (`rpt_jornada`) contra una jornada simulada: recibidos por canal y por quien tenía la conversación, respuestas, seguimientos, gestiones por propósito, pendientes, interesados, intención, derivados, inscritos, horas y observaciones; filas propias de la IA y de la app | Las 5 filas coinciden con lo esperado | ✅ |
+| 42 | Cumplimiento de seguimiento (`rpt_seguimiento_programado`) | Uno cumplido, otro no | ✅ |
 
 ---
 
@@ -336,3 +380,5 @@ El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: l
 | 0.3 | 2026-12-02 | `contacto.tutor_contacto_id` y `tutor_parentesco`: el tutor de un menor es otro contacto vinculado (RN-35). |
 | 0.4 | 2026-12-03 | Cambios por el análisis de los Excel reales (documento 06): tablas `gestion`, `alias_catalogo`, `unidad_educativa`, `medio_conocimiento`; `inscrito` sin CI obligatorio y con colegio, medio, beca y fechas dudosas; `importacion` con país por defecto y datos a nivel de archivo; `lead` con modalidad y medio; BSUID en `contacto_identidad`. Pruebas 21 a 29. |
 | 0.5 | 2026-12-03 | Empezar limpio (RN-47, D19): `gestion` solo manual o del sistema; `importacion` de tipo `base_contactos` con etiqueta de origen; `contacto.sin_whatsapp`; `campania_contacto` como audiencia de campañas nuevas; alias sin resultados de gestión. Pruebas 24 y 27 actualizadas. |
+| 0.6 | 2026-12-03 | Equipos por sede y desborde (D20): tabla `usuario_sede`, motivo de asignación `desborde`, parámetro `asignacion.desborde_activo`; consultas 5.1 y 5.2 reescritas. Respuestas desde la app en coexistencia (D21): autor de mensaje `app`. Vista `rpt_conversacion` con sede de atención, desborde y respuesta desde la app. Horario de 07:45 y domingo. Pruebas 30 a 39. |
+| 0.7 | 2026-12-04 | Informe diario (D22): tabla `jornada`, `gestion.proposito`, `lead.intencion_inscripcion_en`, vistas `rpt_jornada` y `rpt_seguimiento_programado` con dos funciones de atribución. El desborde arranca apagado. Pruebas 41 y 42. |

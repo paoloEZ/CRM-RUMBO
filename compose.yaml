@@ -50,8 +50,9 @@ services:
       META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
       META_WHATSAPP_TOKEN: ${META_WHATSAPP_TOKEN:-}
       META_WHATSAPP_PHONE_NUMBER_ID: ${META_WHATSAPP_PHONE_NUMBER_ID:-}
-    # Aplica las migraciones pendientes y arranca con recarga automática (código montado)
-    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log"]
+    # Aplica las migraciones pendientes, carga los catálogos provisionales si la base está vacía
+    # y arranca con recarga automática (código montado)
+    command: ["sh", "-c", "alembic upgrade head && python scripts/cargar_catalogos.py --solo-si-vacio && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log"]
     volumes:
       - ./backend:/app
     ports:

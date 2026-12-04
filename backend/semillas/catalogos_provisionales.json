@@ -1,0 +1,55 @@
+{
+  "_leeme": [
+    "Catálogos PROVISIONALES para desarrollo y la demo (T-08). Los carga scripts/cargar_catalogos.py.",
+    "Sedes: las 8 de la organización del equipo de telemarketing (3/12/2026). Campus Florida es un campus de Cochabamba: va como alias de esa sede.",
+    "Carreras: las que aparecen en los Excel de ejemplo. La oferta real (carreras por sede y modalidad) la cargará la unidad en el repositorio de conocimiento.",
+    "Oferta: provisionalmente, todas las carreras en todas las sedes, presencial.",
+    "Equipos: parejas por sede según la organización del equipo, con usuarios ficticios (funcionarioN@rumbo.test) que crea T-05.",
+    "Departamentos: por código (CB Cochabamba, LP La Paz, SC Santa Cruz, BE Beni, PD Pando...)."
+  ],
+  "sedes": [
+    {"nombre": "Cochabamba",      "departamento": "CB", "ciudad": "Cochabamba"},
+    {"nombre": "Ivirgarzama",     "departamento": "CB", "ciudad": "Ivirgarzama"},
+    {"nombre": "El Alto",         "departamento": "LP", "ciudad": "El Alto"},
+    {"nombre": "La Paz",          "departamento": "LP", "ciudad": "La Paz"},
+    {"nombre": "Santa Cruz",      "departamento": "SC", "ciudad": "Santa Cruz de la Sierra"},
+    {"nombre": "Puerto Quijarro", "departamento": "SC", "ciudad": "Puerto Quijarro"},
+    {"nombre": "Guayaramerín",    "departamento": "BE", "ciudad": "Guayaramerín"},
+    {"nombre": "Cobija",          "departamento": "PD", "ciudad": "Cobija"}
+  ],
+  "carreras": [
+    {"nombre": "Administración de Empresas",        "area": "Ciencias Empresariales"},
+    {"nombre": "Contaduría Pública",                "area": "Ciencias Empresariales"},
+    {"nombre": "Derecho",                           "area": "Ciencias Jurídicas"},
+    {"nombre": "Bioquímica y Farmacia",             "area": "Ciencias de la Salud"},
+    {"nombre": "Enfermería",                        "area": "Ciencias de la Salud"},
+    {"nombre": "Medicina",                          "area": "Ciencias de la Salud"},
+    {"nombre": "Medicina Veterinaria y Zootecnia",  "area": "Ciencias Agropecuarias"},
+    {"nombre": "Ingeniería de Sistemas",            "area": "Ingeniería"},
+    {"nombre": "Ingeniería de Sonido",              "area": "Ingeniería"}
+  ],
+  "oferta": {"modalidad": "presencial", "todas_las_carreras_en_todas_las_sedes": true},
+  "periodos": [
+    {"codigo": "1/2027", "captacion_desde": "2026-09-01", "captacion_hasta": "2027-02-28", "inicio_clases": "2027-03-08"}
+  ],
+  "alias": [
+    {"tipo": "sede",    "texto": "Campus Florida",           "valor": "Cochabamba"},
+    {"tipo": "sede",    "texto": "CBBA",                     "valor": "Cochabamba"},
+    {"tipo": "sede",    "texto": "Santa Cruz de la Sierra",  "valor": "Santa Cruz"},
+    {"tipo": "sede",    "texto": "SCZ",                      "valor": "Santa Cruz"},
+    {"tipo": "sede",    "texto": "Quijarro",                 "valor": "Puerto Quijarro"},
+    {"tipo": "carrera", "texto": "ING. DE SISTEMAS",         "valor": "Ingeniería de Sistemas"},
+    {"tipo": "carrera", "texto": "VETERINARIA Y ZOOTECNIA",  "valor": "Medicina Veterinaria y Zootecnia"},
+    {"tipo": "carrera", "texto": "MED.VET. Y ZOO",           "valor": "Medicina Veterinaria y Zootecnia"}
+  ],
+  "equipos": {
+    "Cochabamba":      ["funcionario1@rumbo.test", "funcionario2@rumbo.test"],
+    "Ivirgarzama":     ["funcionario1@rumbo.test", "funcionario2@rumbo.test"],
+    "El Alto":         ["funcionario3@rumbo.test", "funcionario4@rumbo.test"],
+    "Cobija":          ["funcionario3@rumbo.test", "funcionario4@rumbo.test"],
+    "Santa Cruz":      ["funcionario5@rumbo.test", "funcionario6@rumbo.test"],
+    "La Paz":          ["funcionario5@rumbo.test", "funcionario6@rumbo.test"],
+    "Puerto Quijarro": ["funcionario7@rumbo.test", "funcionario8@rumbo.test"],
+    "Guayaramerín":    ["funcionario7@rumbo.test", "funcionario8@rumbo.test"]
+  }
+}

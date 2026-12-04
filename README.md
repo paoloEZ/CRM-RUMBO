@@ -1,6 +1,6 @@
 # Rumbo · CRM de Marketing y Telemarketing
 
-CRM propio para la Unidad de Marketing y Telemarketing de UNITEPC (8 sedes en Bolivia). Reúne en una sola bandeja las consultas que llegan por WhatsApp (unas 11 líneas), Facebook, Instagram y TikTok, las reparte entre los operadores y deja cada contacto con su ficha, su historial y su seguimiento hasta la inscripción. Reemplaza las bases en Excel y el CRM actual.
+CRM propio para la Unidad de Marketing y Telemarketing de una universidad privada de Bolivia, con 8 sedes. Reúne en una sola bandeja las consultas que llegan por WhatsApp (unas 11 líneas), Facebook, Instagram y TikTok, las reparte entre los operadores y deja cada contacto con su ficha, su historial y su seguimiento hasta la inscripción. Reemplaza las bases en Excel y el CRM actual.
 
 > **Estado:** diseño completo, en camino a la demo de mediados de diciembre de 2026. El código empieza en este mismo repositorio.
 

@@ -1,6 +1,6 @@
 # 04 · Experiencia, pantallas e identidad visual
 
-**CRM de Marketing y Telemarketing** · Versión 0.2 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.3 (borrador) · 4 de diciembre de 2026
 
 Este documento define **qué pantallas tiene el sistema, quién usa cada una y cómo se organizan**. Los wireframes y la identidad visual (nombre, colores, tipografía y componentes) están en dos diseños editables, enlazados en la sección 6. Las historias citadas (`HU-xx`) están en la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md).
 
@@ -32,10 +32,11 @@ Este documento define **qué pantallas tiene el sistema, quién usa cada una y c
 | P07 | Repositorio: lista y editor de artículos | `/repositorio`, `/repositorio/:id` | Todos (operador: solo borradores) | HU-20 a HU-22 | Demo |
 | P08 | Derivaciones | `/derivaciones` | Operador, administradora | HU-27, HU-28 | MVP (en la demo, se derivan desde el chat) |
 | P09 | **Importaciones**: asistente de carga y resultados | `/importaciones` | Administradora | HU-29 a HU-31 | Demo |
-| P10 | Reportes | `/reportes` | Administradora | HU-32, HU-33 | Demo (tableros de Metabase) |
+| P10 | Reportes: informe diario en el formato de la unidad, consolidado e indicadores, más los tableros de operación, embudo y perfil | `/reportes` | Administradora | HU-32, HU-33, HU-44 | Demo (tableros de Metabase) |
 | P11 | Campañas | `/campanias` | Administradora | HU-38 | MVP |
 | P12 | Administración: usuarios, equipos por sede, líneas, catálogos, parámetros, horario | `/admin/...` | Administradora, admin. técnico | HU-34 a HU-37, HU-41 | Demo (mínimo) |
 | P13 | Bitácora | `/admin/bitacora` | Administradora, admin. técnico | HU-39 | MVP |
+| P14 | Cierre de jornada: mi informe del día ya calculado y tres campos para completar (comentarios, otros recibidos, observaciones) | `/jornada` | Operador | HU-45 | MVP |
 
 **Barra superior, en todas las pantallas:** selector de estado del usuario (disponible, en pausa, desconectado; HU-05), contador de conversaciones propias sobre el tope (por ejemplo, `5 / 8`), aviso de la cola y menú de usuario.
 
@@ -130,3 +131,4 @@ Copia local de los tokens del sistema de diseño, para usar en el frontend: [`ru
 |---|---|---|
 | 0.1 | 2026-12-02 | Primer borrador: principios, mapa de pantallas, bandeja y colores con significado. |
 | 0.2 | 2026-12-03 | Equipos por sede (especificación v0.6): cola por sedes, tablero agrupado por equipo con interruptor de desborde, "Mis sedes" en contactos, equipos en administración. En el chat, las respuestas enviadas desde la app WhatsApp se marcan "respondido desde la app" (RN-19). Los wireframes se actualizan al construir esas pantallas. |
+| 0.3 | 2026-12-04 | Informe diario (especificación v0.7): P10 suma el informe en el formato de la unidad; nueva P14, cierre de jornada. En la ficha, la gestión pide propósito y hay una marca "Quiere inscribirse". |

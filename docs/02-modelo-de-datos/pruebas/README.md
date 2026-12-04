@@ -9,6 +9,7 @@ Pruebas de las reglas que garantiza la base de datos (sección 7 del [modelo de 
 | `pruebas3.sql` | 21 a 29: inscritos sin CI, gestiones, alias, importaciones, BSUID | 7 |
 | `pruebas4.sql` | 30 a 39: equipos por sede, desborde, respuestas desde la app | 3 |
 | `pruebas5_cola.sql` | 40: orden de la cola por sede (usa `cola.sql`, la consulta 5.2 del modelo) | 0 |
+| `pruebas6_informe.sql` | 41 y 42: informe diario (`rpt_jornada`) contra una jornada simulada con resultados conocidos, y cumplimiento de seguimiento | 0 (cada diferencia lanza un error) |
 
 Los archivos se corren en orden porque cada uno usa datos del anterior:
 

@@ -1,6 +1,6 @@
 -- =====================================================================
 -- CRM de Marketing y Telemarketing · Esquema PostgreSQL v1 (borrador)
--- Fecha: 2026-12-03 (v1.5: equipos por sede, desborde y respuestas desde la app, RN-19, RN-80, RN-81; antes v1.4: empezar limpio, RN-47) · PostgreSQL 16 + pgvector
+-- Fecha: 2026-12-04 (v1.6: informe diario de telemarketing, RN-82 a RN-84; desborde apagado al arrancar; antes v1.5: equipos por sede, RN-19, RN-80, RN-81) · PostgreSQL 16 + pgvector
 --
 -- Fuente: docs/02-modelo-de-datos/modelo-de-datos-logico.md
 -- Las reglas citadas (RN-xx, HU-xx) están en
@@ -470,6 +470,7 @@ CREATE TABLE lead (
   modalidad                text CHECK (modalidad IN ('presencial', 'semipresencial', 'virtual')),
   medio_conocimiento_id    smallint REFERENCES medio_conocimiento(id),
   operador_ultimo_id       integer REFERENCES usuario(id),
+  intencion_inscripcion_en timestamptz,
   inscrito_id              bigint UNIQUE REFERENCES inscrito(id),
   creado_en                timestamptz NOT NULL DEFAULT now(),
   UNIQUE (contacto_id, periodo_id),
@@ -480,6 +481,7 @@ CREATE TABLE lead (
 COMMENT ON TABLE lead IS 'Interés de un contacto en estudiar en un periodo. Uno por contacto y periodo (RN-20).';
 COMMENT ON COLUMN lead.carrera_id IS 'Carrera de interés principal; las demás van en lead_interes.';
 COMMENT ON COLUMN lead.campania_origen_id IS 'Primer contacto del periodo (RN-23).';
+COMMENT ON COLUMN lead.intencion_inscripcion_en IS 'Primera vez que expresó intención de inscribirse: la detecta la IA (RN-72) o la marca el operador en la ficha (RN-83).';
 CREATE INDEX ix_lead_periodo_etapa ON lead (periodo_id, etapa);
 CREATE INDEX ix_lead_carrera_sede ON lead (carrera_id, sede_id);
 
@@ -516,6 +518,8 @@ CREATE TABLE gestion (
   ocurrida_en          timestamptz NOT NULL,
   proximo_contacto_en  timestamptz,
   usuario_id           integer REFERENCES usuario(id),
+  proposito            text NOT NULL DEFAULT 'seguimiento'
+                       CHECK (proposito IN ('seguimiento', 'base_datos', 'campania', 'recuperacion', 'otro')),
   nota                 text,
   origen               text NOT NULL DEFAULT 'manual' CHECK (origen IN ('manual', 'sistema')),
   creado_en            timestamptz NOT NULL DEFAULT now(),
@@ -523,7 +527,24 @@ CREATE TABLE gestion (
 );
 COMMENT ON TABLE gestion IS 'Acciones de seguimiento fuera del chat: llamadas, mensajes, envíos masivos, visitas (RN-45, HU-40). Empiezan el día que el CRM entra en uso; no se importan (RN-47).';
 COMMENT ON COLUMN gestion.resultado IS '"inscrito" es una señal del operador; la inscripción se confirma solo con el cruce (RN-41).';
+COMMENT ON COLUMN gestion.proposito IS 'Para qué se hizo (RN-83): seguimiento de un interesado, contacto a una base importada, campaña, recuperación de un perdido o en espera, u otro. La interfaz lo propone según el contexto.';
 CREATE INDEX ix_gestion_contacto ON gestion (contacto_id, ocurrida_en DESC);
+CREATE INDEX ix_gestion_usuario_fecha ON gestion (usuario_id, ocurrida_en);
+
+CREATE TABLE jornada (
+  id                     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  usuario_id             integer NOT NULL REFERENCES usuario(id),
+  fecha                  date NOT NULL,
+  sede_id                smallint REFERENCES sede(id),
+  comentarios_recibidos  integer NOT NULL DEFAULT 0 CHECK (comentarios_recibidos >= 0),
+  otros_recibidos        integer NOT NULL DEFAULT 0 CHECK (otros_recibidos >= 0),
+  observaciones          text,
+  creado_en              timestamptz NOT NULL DEFAULT now(),
+  actualizado_en         timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX ux_jornada ON jornada (usuario_id, fecha, coalesce(sede_id, 0));
+COMMENT ON TABLE jornada IS 'Lo que el operador agrega al cerrar su jornada y el CRM no puede contar solo: comentarios de las páginas (hasta HU-43), otros canales y observaciones (RN-84). Todo lo demás del informe diario se calcula.';
+CREATE TRIGGER trg_jornada_actualizado BEFORE UPDATE ON jornada FOR EACH ROW EXECUTE FUNCTION fn_actualizado_en();
 CREATE INDEX ix_gestion_pendiente ON gestion (usuario_id, proximo_contacto_en) WHERE resultado = 'volver_a_contactar';
 
 -- =====================================================================
@@ -862,6 +883,192 @@ LEFT JOIN sede se   ON se.id = coalesce(li.sede_id, ld.sede_id)
 LEFT JOIN usuario u ON u.id = cv.operador_id;
 COMMENT ON VIEW rpt_conversacion IS 'Operación y desempeño: tiempos de respuesta, volumen por hora, cierres, desbordes y respuestas desde la app (HU-12, HU-32). sede_atencion: la de la línea o, en líneas sin sede, la de interés del lead (RN-80).';
 
+-- Informe diario de telemarketing (RN-82 a RN-84): una fila por funcionario, sede y día,
+-- con las columnas del formato REPORTE_TELEMARKETING de la unidad.
+
+CREATE OR REPLACE FUNCTION crm.fn_operador_conversacion_en(p_conversacion bigint, p_momento timestamptz)
+RETURNS integer LANGUAGE sql STABLE AS $$
+  -- Quién tenía la conversación en ese momento; si estaba en la cola, quién la recibió después.
+  SELECT usuario_id FROM crm.conversacion_asignacion
+  WHERE conversacion_id = p_conversacion
+  ORDER BY (inicio <= p_momento AND (fin IS NULL OR fin >= p_momento)) DESC,
+           (inicio > p_momento) DESC,
+           abs(extract(epoch FROM inicio - p_momento))
+  LIMIT 1
+$$;
+
+CREATE OR REPLACE FUNCTION crm.fn_operador_contacto_en(p_contacto bigint, p_momento timestamptz)
+RETURNS integer LANGUAGE sql STABLE AS $$
+  SELECT ca.usuario_id
+  FROM crm.conversacion_asignacion ca
+  JOIN crm.conversacion cv ON cv.id = ca.conversacion_id
+  WHERE cv.contacto_id = p_contacto
+  ORDER BY (ca.inicio <= p_momento AND (ca.fin IS NULL OR ca.fin >= p_momento)) DESC,
+           (ca.inicio > p_momento) DESC,
+           abs(extract(epoch FROM ca.inicio - p_momento))
+  LIMIT 1
+$$;
+
+CREATE VIEW rpt_jornada AS
+WITH ev AS (
+  -- Mensajes recibidos, por canal
+  SELECT (m.creado_en AT TIME ZONE 'America/La_Paz')::date AS fecha,
+         fn_operador_conversacion_en(m.conversacion_id, m.creado_en) AS usuario_id,
+         NULL::text AS actor, coalesce(li.sede_id, ld.sede_id) AS sede_id,
+         CASE li.canal WHEN 'whatsapp' THEN 'rec_whatsapp' WHEN 'messenger' THEN 'rec_messenger'
+                       WHEN 'tiktok' THEN 'rec_tiktok' ELSE 'rec_otros' END AS metrica,
+         cv.contacto_id AS persona, 1 AS cantidad, NULL::text AS texto
+  FROM mensaje m
+  JOIN conversacion cv  ON cv.id = m.conversacion_id
+  JOIN linea li         ON li.id = cv.linea_id
+  LEFT JOIN lead ld     ON ld.id = cv.lead_id
+  WHERE m.direccion = 'entrante' AND m.tipo <> 'reaccion'
+  UNION ALL
+  -- Mensajes enviados en el chat: texto libre = respuesta; plantilla = seguimiento.
+  -- La IA y la app se informan en filas propias.
+  SELECT (m.creado_en AT TIME ZONE 'America/La_Paz')::date, m.autor_usuario_id,
+         CASE m.autor_tipo WHEN 'ia' THEN 'IA (fuera de horario)' WHEN 'app' THEN 'App WhatsApp' END,
+         coalesce(li.sede_id, ld.sede_id),
+         CASE WHEN m.tipo = 'plantilla' THEN 'env_seguimiento' ELSE 'env_respuesta' END,
+         cv.contacto_id, 1, NULL
+  FROM mensaje m
+  JOIN conversacion cv  ON cv.id = m.conversacion_id
+  JOIN linea li         ON li.id = cv.linea_id
+  LEFT JOIN lead ld     ON ld.id = cv.lead_id
+  WHERE m.direccion = 'saliente' AND m.autor_tipo IN ('operador', 'ia', 'app')
+  UNION ALL
+  -- Gestiones fuera del chat, según su propósito
+  SELECT (g.ocurrida_en AT TIME ZONE 'America/La_Paz')::date, g.usuario_id, NULL, ld.sede_id,
+         CASE g.proposito WHEN 'seguimiento' THEN 'env_seguimiento' WHEN 'base_datos' THEN 'env_base'
+                          WHEN 'campania' THEN 'env_campania' WHEN 'recuperacion' THEN 'env_recuperacion'
+                          ELSE 'env_otros' END,
+         g.contacto_id, 1, NULL
+  FROM gestion g LEFT JOIN lead ld ON ld.id = g.lead_id
+  UNION ALL
+  -- Conversaciones pendientes: el último mensaje del día es del prospecto y nadie respondió después
+  SELECT u.fecha, fn_operador_conversacion_en(u.conversacion_id, u.ultimo_entrante), NULL, u.sede_id,
+         'pendiente', u.contacto_id, 1, NULL
+  FROM (
+    SELECT cv.id AS conversacion_id, cv.contacto_id, coalesce(li.sede_id, ld.sede_id) AS sede_id,
+           (m.creado_en AT TIME ZONE 'America/La_Paz')::date AS fecha,
+           max(m.creado_en) FILTER (WHERE m.direccion = 'entrante') AS ultimo_entrante,
+           max(m.creado_en) FILTER (WHERE m.direccion = 'saliente' AND m.autor_tipo IN ('operador', 'app')) AS ultima_respuesta
+    FROM mensaje m
+    JOIN conversacion cv ON cv.id = m.conversacion_id
+    JOIN linea li        ON li.id = cv.linea_id
+    LEFT JOIN lead ld    ON ld.id = cv.lead_id
+    WHERE m.direccion IN ('entrante', 'saliente')
+    GROUP BY 1, 2, 3, 4
+  ) u
+  WHERE u.ultimo_entrante IS NOT NULL AND (u.ultima_respuesta IS NULL OR u.ultima_respuesta < u.ultimo_entrante)
+  UNION ALL
+  -- Interesados nuevos: primera vez que la persona aparece como lead
+  SELECT (ld.creado_en AT TIME ZONE 'America/La_Paz')::date, fn_operador_contacto_en(ld.contacto_id, ld.creado_en),
+         NULL, ld.sede_id, 'interesado_nuevo', ld.contacto_id, 1, NULL
+  FROM lead ld
+  WHERE NOT EXISTS (SELECT 1 FROM lead a WHERE a.contacto_id = ld.contacto_id AND a.creado_en < ld.creado_en)
+  UNION ALL
+  -- Intención de inscripción
+  SELECT (ld.intencion_inscripcion_en AT TIME ZONE 'America/La_Paz')::date,
+         fn_operador_contacto_en(ld.contacto_id, ld.intencion_inscripcion_en),
+         NULL, ld.sede_id, 'intencion', ld.contacto_id, 1, NULL
+  FROM lead ld WHERE ld.intencion_inscripcion_en IS NOT NULL
+  UNION ALL
+  -- Derivados a asesor (Plataforma)
+  SELECT (d.creada_en AT TIME ZONE 'America/La_Paz')::date, d.creada_por, NULL,
+         coalesce(ld.sede_id, li.sede_id), 'derivado', d.contacto_id, 1, NULL
+  FROM derivacion d
+  JOIN conversacion cv ON cv.id = d.conversacion_id
+  JOIN linea li        ON li.id = cv.linea_id
+  LEFT JOIN lead ld    ON ld.id = d.lead_id
+  WHERE d.estado <> 'cancelada'
+  UNION ALL
+  -- Inscripciones verificadas por el cruce, para quien atendió al lead
+  SELECT (h.creado_en AT TIME ZONE 'America/La_Paz')::date, ld.operador_ultimo_id, NULL, ld.sede_id,
+         'inscrito', ld.contacto_id, 1, NULL
+  FROM lead_etapa_historial h JOIN lead ld ON ld.id = h.lead_id
+  WHERE h.etapa_nueva = 'inscrito'
+  UNION ALL
+  -- Lo que agrega el operador al cerrar la jornada
+  SELECT j.fecha, j.usuario_id, NULL, j.sede_id, x.metrica, NULL, x.cantidad, x.texto
+  FROM jornada j
+  CROSS JOIN LATERAL (VALUES ('rec_comentarios', j.comentarios_recibidos, NULL::text),
+                             ('rec_otros', j.otros_recibidos, NULL),
+                             ('observacion', 0, j.observaciones)) x(metrica, cantidad, texto)
+  WHERE x.cantidad > 0 OR x.texto IS NOT NULL
+), filas AS (
+  SELECT ev.fecha, ev.usuario_id, coalesce(u.nombre, ev.actor, 'Sin asignar') AS funcionario,
+         coalesce(s.nombre, 'Otra') AS sede,
+         sum(cantidad) FILTER (WHERE metrica = 'rec_messenger')    AS messenger_recibidos,
+         sum(cantidad) FILTER (WHERE metrica = 'rec_whatsapp')     AS whatsapp_recibidos,
+         sum(cantidad) FILTER (WHERE metrica = 'rec_comentarios')  AS comentarios_recibidos,
+         sum(cantidad) FILTER (WHERE metrica = 'rec_tiktok')       AS tiktok_recibidos,
+         sum(cantidad) FILTER (WHERE metrica = 'rec_otros')        AS otros_recibidos,
+         sum(cantidad) FILTER (WHERE metrica = 'env_respuesta')    AS respuestas_a_entrantes,
+         sum(cantidad) FILTER (WHERE metrica = 'env_seguimiento')  AS seguimientos_enviados,
+         sum(cantidad) FILTER (WHERE metrica = 'env_base')         AS contactos_a_base_de_datos,
+         sum(cantidad) FILTER (WHERE metrica = 'env_campania')     AS mensajes_de_campania,
+         sum(cantidad) FILTER (WHERE metrica = 'env_recuperacion') AS recuperacion_de_interesados,
+         sum(cantidad) FILTER (WHERE metrica = 'env_otros')        AS otros_enviados,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'env_respuesta' AND ev.actor IS NULL) AS conversaciones_respondidas,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'pendiente')        AS conversaciones_pendientes,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'interesado_nuevo') AS interesados_nuevos,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'env_seguimiento' AND ev.actor IS NULL) AS interesados_en_seguimiento,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'intencion')        AS interesados_con_intencion,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'derivado')         AS derivados_a_asesor,
+         count(DISTINCT persona) FILTER (WHERE metrica = 'inscrito')         AS inscripciones_verificadas,
+         string_agg(texto, ' | ') FILTER (WHERE metrica = 'observacion')     AS observaciones
+  FROM ev
+  LEFT JOIN usuario u ON u.id = ev.usuario_id
+  LEFT JOIN sede s    ON s.id = ev.sede_id
+  GROUP BY ev.fecha, ev.usuario_id, coalesce(u.nombre, ev.actor, 'Sin asignar'), coalesce(s.nombre, 'Otra')
+)
+SELECT f.fecha, f.funcionario, f.sede,
+       (SELECT min(h.desde AT TIME ZONE 'America/La_Paz')::time FROM usuario_estado_historial h
+        WHERE h.usuario_id = f.usuario_id AND h.estado = 'disponible'
+          AND (h.desde AT TIME ZONE 'America/La_Paz')::date = f.fecha) AS hora_inicio,
+       (SELECT max(h.desde AT TIME ZONE 'America/La_Paz')::time FROM usuario_estado_historial h
+        WHERE h.usuario_id = f.usuario_id AND h.estado = 'desconectado'
+          AND (h.desde AT TIME ZONE 'America/La_Paz')::date = f.fecha) AS hora_fin,
+       coalesce(f.messenger_recibidos, 0)   AS messenger_recibidos,
+       coalesce(f.whatsapp_recibidos, 0)    AS whatsapp_recibidos,
+       coalesce(f.comentarios_recibidos, 0) AS comentarios_recibidos,
+       coalesce(f.tiktok_recibidos, 0)      AS tiktok_recibidos,
+       coalesce(f.otros_recibidos, 0)       AS otros_recibidos,
+       coalesce(f.messenger_recibidos, 0) + coalesce(f.whatsapp_recibidos, 0) + coalesce(f.comentarios_recibidos, 0)
+         + coalesce(f.tiktok_recibidos, 0) + coalesce(f.otros_recibidos, 0) AS total_recibidos,
+       coalesce(f.respuestas_a_entrantes, 0)      AS respuestas_a_entrantes,
+       coalesce(f.seguimientos_enviados, 0)       AS seguimientos_enviados,
+       coalesce(f.contactos_a_base_de_datos, 0)   AS contactos_a_base_de_datos,
+       coalesce(f.mensajes_de_campania, 0)        AS mensajes_de_campania,
+       coalesce(f.recuperacion_de_interesados, 0) AS recuperacion_de_interesados,
+       coalesce(f.otros_enviados, 0)              AS otros_enviados,
+       coalesce(f.respuestas_a_entrantes, 0) + coalesce(f.seguimientos_enviados, 0) + coalesce(f.contactos_a_base_de_datos, 0)
+         + coalesce(f.mensajes_de_campania, 0) + coalesce(f.recuperacion_de_interesados, 0) + coalesce(f.otros_enviados, 0) AS total_enviados,
+       f.conversaciones_respondidas, f.conversaciones_pendientes, f.interesados_nuevos, f.interesados_en_seguimiento,
+       f.interesados_con_intencion, f.derivados_a_asesor, f.inscripciones_verificadas, f.observaciones
+FROM filas f;
+COMMENT ON VIEW rpt_jornada IS 'Informe diario de telemarketing (RN-82): las columnas y el orden del formato de la unidad, una fila por funcionario, sede y día (hora de Bolivia). La IA, la app y lo no asignado tienen filas propias.';
+
+CREATE VIEW rpt_seguimiento_programado AS
+SELECT g.id AS gestion_id, coalesce(u.nombre, 'Sin asignar') AS funcionario, coalesce(s.nombre, 'Otra') AS sede,
+       (g.proximo_contacto_en AT TIME ZONE 'America/La_Paz')::date AS fecha_programada,
+       EXISTS (SELECT 1 FROM gestion g2
+               WHERE g2.contacto_id = g.contacto_id AND g2.id <> g.id
+                 AND g2.ocurrida_en >= g.ocurrida_en
+                 AND (g2.ocurrida_en AT TIME ZONE 'America/La_Paz')::date <= (g.proximo_contacto_en AT TIME ZONE 'America/La_Paz')::date)
+       OR EXISTS (SELECT 1 FROM mensaje m JOIN conversacion cv ON cv.id = m.conversacion_id
+                  WHERE cv.contacto_id = g.contacto_id AND m.direccion = 'saliente' AND m.autor_tipo IN ('operador', 'app')
+                    AND m.creado_en > g.ocurrida_en
+                    AND (m.creado_en AT TIME ZONE 'America/La_Paz')::date <= (g.proximo_contacto_en AT TIME ZONE 'America/La_Paz')::date)
+         AS cumplido
+FROM gestion g
+LEFT JOIN usuario u ON u.id = g.usuario_id
+LEFT JOIN lead ld   ON ld.id = g.lead_id
+LEFT JOIN sede s    ON s.id = ld.sede_id
+WHERE g.proximo_contacto_en IS NOT NULL;
+COMMENT ON VIEW rpt_seguimiento_programado IS 'Cumplimiento de seguimiento (RN-82): cada seguimiento programado y si hubo una gestión o un mensaje al contacto hasta el día programado.';
+
 -- =====================================================================
 -- 13. Datos iniciales
 -- =====================================================================
@@ -895,7 +1102,7 @@ INSERT INTO parametro (clave, valor, descripcion) VALUES
   ('asignacion.continuidad_dias',        '7',     'Días en que un contacto vuelve con su último operador (RN-04)'),
   ('asignacion.desconexion_min',         '15',    'Minutos sin sesión para devolver conversaciones a la cola (RN-08)'),
   ('asignacion.alerta_sin_respuesta_min','15',    'Minutos en en_atencion antes de alertar (HU-14)'),
-  ('asignacion.desborde_activo',         'true',  'Si el equipo de la sede no puede atender, la conversación pasa al resto (RN-81)'),
+  ('asignacion.desborde_activo',         'false', 'Si el equipo de la sede no puede atender, la conversación pasa al resto (RN-81). Arranca apagado.'),
   ('rafaga.silencio_seg',                '20',    'Segundos de silencio que cierran un lote de mensajes (RN-10)'),
   ('rafaga.maximo_seg',                  '60',    'Duración máxima de un lote (RN-10)'),
   ('rafaga.max_adjuntos',                '10',    'Adjuntos por lote antes del aviso (RN-11)'),

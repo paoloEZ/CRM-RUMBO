@@ -166,6 +166,24 @@ Claves compuestas: PK (usuario_id, sede_id).
 
 Índices adicionales: `ix_usuario_sede_sede`.
 
+### `jornada`
+
+Lo que el operador agrega al cerrar su jornada y el CRM no puede contar solo: comentarios de las páginas (hasta HU-43), otros canales y observaciones (RN-84). Todo lo demás del informe diario se calcula.
+
+| Columna | Tipo | Nulo | Clave | Por defecto | Descripción |
+|---|---|---|---|---|---|
+| `id` | bigint | no | PK | identidad |  |
+| `usuario_id` | integer | no | FK → usuario.id |  |  |
+| `fecha` | date | no |  |  |  |
+| `sede_id` | smallint | sí | FK → sede.id |  |  |
+| `comentarios_recibidos` | integer | no |  | 0 |  |
+| `otros_recibidos` | integer | no |  | 0 |  |
+| `observaciones` | text | sí |  |  |  |
+| `creado_en` | timestamp with time zone | no |  | now() |  |
+| `actualizado_en` | timestamp with time zone | no |  | now() |  |
+
+Índices adicionales: `ux_jornada`.
+
 ### `parametro`
 
 Parámetros configurables (sección 6 de la especificación).
@@ -465,6 +483,7 @@ Interés de un contacto en estudiar en un periodo. Uno por contacto y periodo (R
 | `modalidad` | text | sí |  |  |  |
 | `medio_conocimiento_id` | smallint | sí | FK → medio_conocimiento.id |  |  |
 | `operador_ultimo_id` | integer | sí | FK → usuario.id |  |  |
+| `intencion_inscripcion_en` | timestamp with time zone | sí |  |  | Primera vez que expresó intención de inscribirse: la detecta la IA (RN-72) o la marca el operador en la ficha (RN-83). |
 | `inscrito_id` | bigint | sí | FK → inscrito.id, UQ |  |  |
 | `creado_en` | timestamp with time zone | no |  | now() |  |
 
@@ -516,11 +535,12 @@ Acciones de seguimiento fuera del chat: llamadas, mensajes, envíos masivos, vis
 | `ocurrida_en` | timestamp with time zone | no |  |  |  |
 | `proximo_contacto_en` | timestamp with time zone | sí |  |  |  |
 | `usuario_id` | integer | sí | FK → usuario.id |  |  |
+| `proposito` | text | no |  | 'seguimiento'::text | Para qué se hizo (RN-83): seguimiento de un interesado, contacto a una base importada, campaña, recuperación de un perdido o en espera, u otro. La interfaz lo propone según el contexto. |
 | `nota` | text | sí |  |  |  |
 | `origen` | text | no |  | 'manual'::text |  |
 | `creado_en` | timestamp with time zone | no |  | now() |  |
 
-Índices adicionales: `ix_gestion_contacto`, `ix_gestion_pendiente`.
+Índices adicionales: `ix_gestion_contacto`, `ix_gestion_pendiente`, `ix_gestion_usuario_fecha`.
 
 ## Conversaciones y mensajes
 

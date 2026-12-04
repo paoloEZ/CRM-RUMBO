@@ -25,7 +25,7 @@ echo "Esquema cargado."
 
 # Cada archivo provoca a propósito estos rechazos; los archivos dependen de los anteriores.
 fallos=0
-for par in "pruebas1:11" "pruebas2:3" "pruebas3:7" "pruebas4:3" "pruebas5_cola:0"; do
+for par in "pruebas1:11" "pruebas2:3" "pruebas3:7" "pruebas4:3" "pruebas5_cola:0" "pruebas6_informe:0"; do
   archivo="${par%%:*}"; esperados="${par##*:}"
   obtenidos=$(cd "$DIR" && psql -d "$URL" -f "$archivo.sql" 2>&1 | grep -cE "ERROR:|error:" || true)
   if [ "$obtenidos" = "$esperados" ]; then echo "ok    $archivo: $obtenidos rechazos esperados"

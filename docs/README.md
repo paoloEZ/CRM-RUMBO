@@ -5,13 +5,13 @@ Documentos de diseño del CRM de la unidad de Marketing y Telemarketing. Se nume
 | # | Documento | Estado | Qué responde |
 |---|---|---|---|
 | 00 | [Visión y alcance](00-vision/README.md) | Aprobado por las administradoras | Por qué existe el proyecto, qué incluye, cronograma y riesgos |
-| 01 | [Especificación funcional](01-especificacion-funcional/especificacion-funcional.md) | Borrador v0.6 | Qué hace el sistema: roles, historias de usuario, reglas de negocio |
-| 02 | [Modelo de datos lógico](02-modelo-de-datos/modelo-de-datos-logico.md) | Borrador v0.6 | Qué datos guarda: entidades, campos, relaciones, índices |
-| 02 | [Esquema PostgreSQL v1](02-modelo-de-datos/esquema_v1.sql) | Borrador v1.5 | El modelo lógico como SQL ejecutable (base de la primera migración) |
-| 02 | [Anexo: diccionario de datos](02-modelo-de-datos/anexo-diccionario-de-datos.md) | Generado | Las 42 tablas y sus columnas, generado desde la base |
-| 03 | [Diseño de la IA](03-diseno-ia/diseno-ia.md) | Borrador v0.3 | Ficha conversacional, flujo, prompts, búsqueda en el repositorio, validaciones, evaluación |
-| 04 | [Experiencia, pantallas e identidad](04-experiencia/experiencia-y-pantallas.md) | Borrador v0.2 | Principios, mapa de pantallas, bandeja; enlaces al sistema de diseño Rumbo y a los wireframes |
-| 05 | [Backlog de la demo y guion](05-backlog-demo/backlog-y-guion.md) | Borrador v0.3 | 35 tareas estimadas, plan por día del 3 al 15 de diciembre, hitos, recorte y guion de la demo del 16 ([CSV](05-backlog-demo/backlog-demo.csv)) |
+| 01 | [Especificación funcional](01-especificacion-funcional/especificacion-funcional.md) | Borrador v0.7 | Qué hace el sistema: roles, historias de usuario, reglas de negocio |
+| 02 | [Modelo de datos lógico](02-modelo-de-datos/modelo-de-datos-logico.md) | Borrador v0.7 | Qué datos guarda: entidades, campos, relaciones, índices |
+| 02 | [Esquema PostgreSQL v1](02-modelo-de-datos/esquema_v1.sql) | Borrador v1.6 | El modelo lógico como SQL ejecutable (base de la primera migración) |
+| 02 | [Anexo: diccionario de datos](02-modelo-de-datos/anexo-diccionario-de-datos.md) | Generado | Las 43 tablas y sus columnas, generado desde la base |
+| 03 | [Diseño de la IA](03-diseno-ia/diseno-ia.md) | Borrador v0.4 | Ficha conversacional, flujo, prompts, búsqueda en el repositorio, validaciones, evaluación |
+| 04 | [Experiencia, pantallas e identidad](04-experiencia/experiencia-y-pantallas.md) | Borrador v0.3 | Principios, mapa de pantallas, bandeja; enlaces al sistema de diseño Rumbo y a los wireframes |
+| 05 | [Backlog de la demo y guion](05-backlog-demo/backlog-y-guion.md) | Borrador v0.4 | 36 tareas estimadas, plan por día del 3 al 15 de diciembre, hitos, recorte y guion de la demo del 16 ([CSV](05-backlog-demo/backlog-demo.csv)) |
 | 06 | [Datos de origen: análisis de los Excel y reglas de importación](06-datos-de-origen/analisis-y-reglas-de-importacion.md) | Borrador v0.2 | Hallazgos de los 5 Excel reales, mapeo de cada archivo, plantilla maestra y código de referencia para teléfonos |
 
 ## Convenciones

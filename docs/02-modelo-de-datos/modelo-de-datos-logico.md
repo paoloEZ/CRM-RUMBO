@@ -1,13 +1,13 @@
 # 02 · Modelo de datos lógico
 
-**CRM de Marketing y Telemarketing** · Versión 0.6 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.7 (borrador) · 3 de diciembre de 2026
 
 Este documento explica **qué datos guarda el sistema y por qué están organizados así**. Lo acompañan dos archivos:
 
 | Archivo | Para qué sirve |
 |---|---|
 | [`esquema_v1.sql`](esquema_v1.sql) | El modelo como SQL ejecutable en PostgreSQL 16 + pgvector. Base de la primera migración. |
-| [`anexo-diccionario-de-datos.md`](anexo-diccionario-de-datos.md) | Las 42 tablas y sus 358 columnas, con tipo, nulabilidad, claves y descripción. Generado desde la base, no se edita a mano. |
+| [`anexo-diccionario-de-datos.md`](anexo-diccionario-de-datos.md) | Las 43 tablas y sus 369 columnas, con tipo, nulabilidad, claves y descripción. Generado desde la base, no se edita a mano. |
 
 Las reglas citadas (`RN-xx`, `HU-xx`) están en la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md).
 
@@ -38,6 +38,7 @@ Las reglas citadas (`RN-xx`, `HU-xx`) están en la [especificación funcional](.
 | D19 | **Empezar limpio** (RN-47): de los Excel solo se importa la persona y su interés, con una etiqueta de origen y la marca `sin_whatsapp`. Historiales, gestiones y campañas pasadas quedan en los archivos. | Los Excel son materia prima para las campañas que vienen, no un pasado a reconstruir. Así el CRM arranca con datos limpios y procesos propios. |
 | D20 | **Equipos por sede como relación simple** `usuario_sede`, sin tabla de equipos. El desborde es un parámetro. | El equipo de una sede son sus operadores: no hace falta otra entidad. Un operador puede cubrir varias sedes, y cambiar las parejas es editar filas. La sede de la conversación se deduce de la línea (o del lead en las corporativas), así que no se guarda dos veces. |
 | D21 | **Las respuestas desde la app se guardan como mensajes** con autor `app` y sin usuario. | En coexistencia, alguien puede responder desde WhatsApp Web sin pasar por el CRM. Guardarlas mantiene el historial completo, detiene el temporizador y evita que otro operador responda lo mismo. No se inventa un autor que el CRM no conoce. |
+| D22 | **El informe diario se calcula, no se captura.** Vista `rpt_jornada` con las columnas del formato de la unidad; solo lo que el CRM no ve va en la tabla `jornada`. Gestiones con `proposito` y lead con `intencion_inscripcion_en`. | Las cifras quedan verificables (regla de la unidad) y nadie llena una planilla. Una fila por funcionario, sede y día porque cada pareja cubre dos sedes. Si la vista se vuelve lenta con el volumen, se materializa cada noche sin cambiar Metabase. |
 
 ---
 
@@ -60,6 +61,7 @@ erDiagram
     USUARIO ||--o{ CONVERSACION_ASIGNACION : "atiende"
     USUARIO |o--o{ CONVERSACION : "asignada a"
     USUARIO }o--o{ SEDE : "equipo de (usuario_sede)"
+    USUARIO ||--o{ JORNADA : "cierra"
     CONTACTO ||--o{ LEAD : "un lead por periodo"
     PERIODO ||--o{ LEAD : "del periodo"
     CARRERA |o--o{ LEAD : "interés principal"
@@ -143,6 +145,7 @@ Tablas de soporte que no aparecen en los diagramas: `departamento`, `oferta`, `m
 | Usuarios | `usuario` | Personas que usan el CRM, rol, disponibilidad y datos de la rotación | RN-01, RN-03 |
 | | `usuario_estado_historial` | Cambios de disponibilidad | HU-05 |
 | | `usuario_sede` | Equipo responsable de cada sede | RN-80, HU-41 |
+| | `jornada` | Lo que el operador agrega al cerrar el día: comentarios de las páginas, otros recibidos, observaciones | RN-84, HU-45 |
 | Configuración | `parametro` | Parámetros configurables (datos iniciales incluidos) | Sección 6 de la especificación |
 | | `horario_atencion` | Franjas de atención humana (datos iniciales incluidos) | RN-05, RN-09 |
 | | `feriado` | Días sin atención | RN-05 |
@@ -197,6 +200,7 @@ Lo que la base de datos puede garantizar, lo garantiza ella. El resto queda en e
 | Bitácora inmutable (RN-91) | Trigger que rechaza `UPDATE` y `DELETE` | Registrar cada acción sensible |
 | Rotación equitativa (RN-03) | — | Consulta de la sección 5.1 con bloqueo de fila |
 | Equipo primero y desborde (RN-80, RN-81) | Un operador una sola vez por sede (`PRIMARY KEY`) | Consulta de la sección 5.1: equipo primero, el resto solo con desborde |
+| Informe diario verificable (RN-82) | Un cierre de jornada por funcionario, día y sede (`UNIQUE`); cantidades no negativas | Vista `rpt_jornada`: todo lo demás se calcula de los registros |
 | Respuesta desde la app sin autor inventado (RN-19) | `CHECK`: autor `app` ⇒ saliente y sin usuario | Detener el temporizador y aplicar RN-13 al recibir la copia |
 | Temporizadores (RN-05, RN-15, RN-52) | Índices para encontrar lo vencido rápido | Tarea programada cada minuto |
 | No sobrescribir datos confirmados (RN-32) | — | Lógica de importación y de la IA |
@@ -305,7 +309,7 @@ Cada una usa un índice parcial pensado para ella (`ix_conversacion_vence`, `ix_
 
 ## 7. Validación realizada
 
-El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: la columna de embeddings se probó como `real[]` y el índice HNSW se omitió). Resultado: **42 tablas, 2 vistas, datos iniciales cargados, sin errores** (última carga: 3 de diciembre, versión 1.5). Luego se probaron las reglas con datos de ejemplo. Los archivos y el script para repetirlas están en [`pruebas/`](pruebas/README.md):
+El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: la columna de embeddings se probó como `real[]` y el índice HNSW se omitió). Resultado: **43 tablas, 4 vistas, datos iniciales cargados, sin errores** (última carga: 4 de diciembre, versión 1.6). Luego se probaron las reglas con datos de ejemplo. Los archivos y el script para repetirlas están en [`pruebas/`](pruebas/README.md):
 
 | # | Prueba | Esperado | Resultado |
 |---|---|---|---|
@@ -349,6 +353,8 @@ El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: l
 | 38 | Vista `rpt_conversacion`: sede de atención de una línea corporativa (por el lead), desborde y respuesta desde la app | Datos correctos | ✅ |
 | 39 | Parámetro de desborde y horario de domingo cargados | Presentes | ✅ |
 | 40 | Cola (consulta 5.2): el operador recibe primero lo de sus sedes, lo sin sede y lo de sedes sin equipo, por orden de llegada; lo de otras sedes, solo con desborde | Orden correcto con y sin desborde | ✅ |
+| 41 | Informe diario (`rpt_jornada`) contra una jornada simulada: recibidos por canal y por quien tenía la conversación, respuestas, seguimientos, gestiones por propósito, pendientes, interesados, intención, derivados, inscritos, horas y observaciones; filas propias de la IA y de la app | Las 5 filas coinciden con lo esperado | ✅ |
+| 42 | Cumplimiento de seguimiento (`rpt_seguimiento_programado`) | Uno cumplido, otro no | ✅ |
 
 ---
 
@@ -375,3 +381,4 @@ El esquema se cargó en PostgreSQL 16 el 2 de diciembre de 2026 (sin pgvector: l
 | 0.4 | 2026-12-03 | Cambios por el análisis de los Excel reales (documento 06): tablas `gestion`, `alias_catalogo`, `unidad_educativa`, `medio_conocimiento`; `inscrito` sin CI obligatorio y con colegio, medio, beca y fechas dudosas; `importacion` con país por defecto y datos a nivel de archivo; `lead` con modalidad y medio; BSUID en `contacto_identidad`. Pruebas 21 a 29. |
 | 0.5 | 2026-12-03 | Empezar limpio (RN-47, D19): `gestion` solo manual o del sistema; `importacion` de tipo `base_contactos` con etiqueta de origen; `contacto.sin_whatsapp`; `campania_contacto` como audiencia de campañas nuevas; alias sin resultados de gestión. Pruebas 24 y 27 actualizadas. |
 | 0.6 | 2026-12-03 | Equipos por sede y desborde (D20): tabla `usuario_sede`, motivo de asignación `desborde`, parámetro `asignacion.desborde_activo`; consultas 5.1 y 5.2 reescritas. Respuestas desde la app en coexistencia (D21): autor de mensaje `app`. Vista `rpt_conversacion` con sede de atención, desborde y respuesta desde la app. Horario de 07:45 y domingo. Pruebas 30 a 39. |
+| 0.7 | 2026-12-04 | Informe diario (D22): tabla `jornada`, `gestion.proposito`, `lead.intencion_inscripcion_en`, vistas `rpt_jornada` y `rpt_seguimiento_programado` con dos funciones de atribución. El desborde arranca apagado. Pruebas 41 y 42. |

@@ -1,6 +1,6 @@
 # 03 · Diseño de la IA
 
-**CRM de Marketing y Telemarketing** · Versión 0.3 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.4 (borrador) · 4 de diciembre de 2026
 
 Este documento define cómo trabaja la IA dentro del CRM: qué hace, cómo pide los datos del prospecto sin interrogarlo, cómo responde sin inventar, cuándo pasa a un humano y cómo se comprueba que está lista antes de dejarla responder sola. Desarrolla las historias HU-23 a HU-26 y las reglas RN-70 a RN-77 de la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md).
 
@@ -152,7 +152,7 @@ Después de la evasiva no se pide ningún otro dato (regla 4). El lead queda com
 
 > **Prospecto:** Buenas, ya decidí, quiero inscribirme a Derecho en Santa Cruz, cómo hago?
 >
-> *(Analizar: intención = inscribirse → paso a humano, RN-72)*
+> *(Analizar: intención = inscribirse → paso a humano, RN-72, y se marca la intención en el lead para el informe diario, RN-83)*
 >
 > **IA:** ¡Qué buena noticia! 🎉 Un asesor te escribirá mañana desde las 07:45 para ayudarte con tu inscripción. Mientras tanto, ¿me confirmas tu nombre completo para dejar todo listo?
 
@@ -393,3 +393,4 @@ La IA es lo primero que se recorta si falta tiempo (decisión del documento de v
 | 0.1 | 2026-12-02 | Primer borrador. |
 | 0.2 | 2026-12-02 | Menores de edad: se pide el nombre del padre, madre o tutor (5.5); la extracción de la ficha incluye los datos del tutor. |
 | 0.3 | 2026-12-03 | Ejemplos alineados con el horario nuevo (07:45 a 22:00 y turnos de fin de semana, especificación v0.6). |
+| 0.4 | 2026-12-04 | Cuando Analizar detecta la intención de inscribirse, además de pasar a humano marca `lead.intencion_inscripcion_en` (RN-83), que alimenta el informe diario. |

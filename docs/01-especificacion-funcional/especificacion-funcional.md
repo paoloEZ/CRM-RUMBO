@@ -1,6 +1,6 @@
 # 01 · Especificación funcional
 
-**CRM de Marketing y Telemarketing** · Versión 0.6 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.7 (borrador) · 3 de diciembre de 2026
 
 Este documento define **qué hace el sistema**: quién lo usa, qué puede hacer cada rol, qué reglas se aplican de forma automática y cómo se comprueba que cada función está terminada. No define tecnología ni pantallas. La tecnología está en la visión y la arquitectura, y las pantallas estarán en el documento 04.
 
@@ -298,8 +298,20 @@ Como **administradora**, quiero confirmar o descartar las coincidencias dudosas,
 #### HU-32 · Explorar métricas — `Demo`
 Como **administradora**, quiero explorar consultas, perfiles y conversiones con filtros, para preparar informes sin minar datos a mano.
 - Puedo filtrar por periodo, fechas, sede, carrera, línea, canal, campaña, operador, sexo y rango de edad.
-- La demo incluye 3 tableros: operación, embudo de captación y perfil del prospecto (ver el documento de visión).
+- La demo incluye 4 tableros: informe diario de telemarketing (HU-44), operación, embudo de captación y perfil del prospecto.
 - Los reportes leen vistas preparadas para ello, con un usuario de base de datos de solo lectura (RN-90).
+
+#### HU-44 · Informe diario de telemarketing — `Demo`
+Como **administradora**, quiero ver el informe diario de cada funcionario y de cada sede en el formato de la unidad, calculado por el CRM, para dejar de consolidar planillas a mano.
+- El informe tiene las mismas columnas y el mismo orden que el formato REPORTE_TELEMARKETING: una fila por funcionario, sede y día, calculada según RN-82.
+- Un consolidado con rango de fechas (un día, una semana o un mes) muestra los totales, el rendimiento por funcionario y el movimiento por sede, igual que la hoja "Consolidado".
+- Los indicadores de la hoja "Indicadores" se calculan solos: porcentaje de respuesta, cumplimiento de seguimiento, interesados nuevos, conversión a inscripción y pendientes al cierre, con la antigüedad y el responsable de cada pendiente.
+- Puedo descargar el informe en Excel con las columnas del formato.
+
+#### HU-45 · Cerrar mi jornada — `MVP`
+Como **operador**, quiero completar al final del día lo que el CRM no cuenta solo, para que mi informe diario quede completo sin llenar una planilla.
+- Veo mi informe del día ya calculado y agrego solo: comentarios recibidos en las páginas (hasta que exista HU-43), otros mensajes recibidos fuera del CRM y observaciones o incidencias (RN-84).
+- Puedo corregir mi cierre el mismo día; después, solo una administradora, y el cambio queda en la bitácora.
 
 #### HU-33 · Exportar informes — `MVP`
 Como **administradora**, quiero exportar resultados a Excel y PDF, para enviarlos a gerencia.
@@ -331,7 +343,7 @@ Como **administradora**, quiero registrar campañas con sus fechas, presupuesto 
 
 #### HU-40 · Registrar una gestión — `MVP`
 Como **operador**, quiero registrar el resultado de una llamada o de un mensaje fuera del chat, para que el seguimiento no quede en una nota libre ni en un Excel.
-- Desde la ficha elijo el tipo y el resultado de una lista (RN-45) y, si quiero, escribo una nota.
+- Desde la ficha elijo el tipo, el propósito y el resultado de una lista (RN-45, RN-83) y, si quiero, escribo una nota. El propósito viene propuesto según el contexto.
 - La ficha muestra el historial de gestiones del contacto, con fecha y autor. El historial empieza el día en que el CRM entra en uso; lo anterior queda en los Excel (RN-47).
 - Un resultado `volver_a_contactar` me pide la fecha del próximo contacto y la conversación aparece ese día en mi bandeja.
 
@@ -373,7 +385,7 @@ Como **administradora**, quiero ver quién hizo qué y cuándo en acciones sensi
 - **RN-08 · Desconexión.** Cuando un operador pasa a `desconectado`, o pierde la sesión por más de 15 minutos (parámetro) dentro del horario de atención, sus conversaciones `asignada` y `en_atencion` vuelven a la cola. Las conversaciones en `esperando_prospecto` quedan a su nombre; si el prospecto responde mientras está desconectado, se reasigna según RN-03.
 - **RN-09 · Fuera de horario.** Fuera del horario de atención no hay asignación automática: las conversaciones nuevas quedan en la cola (y la IA atiende, cuando está activa, según RN-74). Al abrir el horario, la cola se reparte según RN-07.
 - **RN-80 · Equipos por sede.** La sede de una conversación es la de su línea; si la línea no tiene sede (corporativa), la de interés del lead vinculado; si tampoco hay, no tiene sede. Cada sede tiene un equipo: los operadores asignados a ella (HU-41). Una conversación con sede se asigna por rotación (RN-03) entre los elegibles de ese equipo; una sin sede, o de una sede sin equipo, entre todos los elegibles. La continuidad (RN-04) va primero: quien ya atendió al contacto lo recibe aunque sea de otro equipo. Las bases importadas para una sede (RN-40) son trabajo de su equipo.
-- **RN-81 · Desborde.** Con `asignacion.desborde_activo` en verdadero, si ningún operador del equipo de la sede es elegible (todos en pausa, desconectados o en su tope), la conversación se asigna por rotación entre los demás elegibles, con motivo `desborde`; siempre se prefiere al equipo cuando hay alguien disponible. Con el desborde inactivo, la conversación espera en la cola de su sede hasta que alguien de su equipo tenga espacio, y una administradora puede asignarla a mano (HU-13). Lo activa o desactiva una administradora (HU-41).
+- **RN-81 · Desborde.** Con `asignacion.desborde_activo` en verdadero, si ningún operador del equipo de la sede es elegible (todos en pausa, desconectados o en su tope), la conversación se asigna por rotación entre los demás elegibles, con motivo `desborde`; siempre se prefiere al equipo cuando hay alguien disponible. Con el desborde inactivo, la conversación espera en la cola de su sede hasta que alguien de su equipo tenga espacio, y una administradora puede asignarla a mano (HU-13). Lo activa o desactiva una administradora (HU-41); arranca apagado.
 
 ### 5.2 Conversaciones y mensajes (M1)
 
@@ -460,7 +472,7 @@ Como **administradora**, quiero ver quién hizo qué y cuándo en acciones sensi
 
 - **RN-70 · Alcance.** La IA solo trata temas de admisión de la universidad. Ante otros temas, lo dice y ofrece pasar con un asesor.
 - **RN-71 · Sin inventar.** La IA responde solo con información de artículos publicados y vigentes. Si no la encuentra, no improvisa precios, fechas ni requisitos: ofrece pasar con un asesor.
-- **RN-72 · Paso a humano.** La IA deja de responder y prioriza la conversación para un humano cuando: el prospecto quiere inscribirse o pide una llamada; hay una queja, un pago, una factura o un caso de estudiante extranjero; lleva dos respuestas seguidas sin resolver la duda; o la persona pide hablar con alguien.
+- **RN-72 · Paso a humano.** La IA deja de responder y prioriza la conversación para un humano cuando: el prospecto quiere inscribirse o pide una llamada; hay una queja, un pago, una factura o un caso de estudiante extranjero; lleva dos respuestas seguidas sin resolver la duda; o la persona pide hablar con alguien. Si quiere inscribirse, además marca la intención en el lead (RN-83).
 - **RN-73 · Modo en horario.** En horario de atención, la IA trabaja como copiloto: sugiere al operador y no envía mensajes sola, salvo que una administradora active la respuesta automática de preguntas frecuentes (parámetro, apagado por defecto).
 - **RN-74 · Modo fuera de horario.** Fuera de horario, la IA responde sola (si el parámetro está activo), informa la hora a la que responderá un asesor y deja la conversación en la cola con prioridad alta.
 - **RN-75 · Ficha conversacional.** La IA pide los datos de la ficha de forma natural, sin interrogatorios: nunca antes de haber respondido la duda de la persona y como máximo una pregunta de ficha por respuesta. La única excepción es el *registro rápido*, que se hace una vez por conversación y puede pedir hasta tres datos juntos. Si la persona evita un dato, no se le vuelve a pedir en esa conversación; tras dos evasivas, no se piden más datos. Detalle en el [documento 03](../03-diseno-ia/diseno-ia.md), sección 5.
@@ -469,6 +481,29 @@ Como **administradora**, quiero ver quién hizo qué y cuándo en acciones sensi
 
 ### 5.9 Reportes y auditoría (M8, M10)
 
+- **RN-82 · Informe diario calculado.** El informe diario (HU-44) tiene una fila por funcionario, sede y día (hora de Bolivia). La sede es la de la conversación (RN-80) o la del lead en las gestiones; sin sede, "Otra". Las cifras salen de lo registrado, no de lo declarado:
+
+  | Columna del formato | Cómo la calcula el CRM |
+  |---|---|
+  | Hora inicio / Hora fin | Primera vez que el funcionario se puso disponible y última vez que se desconectó ese día |
+  | Messenger, WhatsApp y TikTok recibidos | Mensajes entrantes por canal, para quien tenía la conversación en ese momento (si estaba en la cola, para quien la recibió). Las reacciones no cuentan |
+  | Comentarios recibidos | Los anota el funcionario al cerrar su jornada (RN-84), hasta que exista HU-43 |
+  | Otros recibidos | Mensajes de Instagram más los que anote el funcionario al cerrar la jornada |
+  | Respuestas a entrantes | Mensajes de texto libre enviados por el funcionario en el chat |
+  | Seguimientos enviados | Plantillas enviadas por el funcionario y gestiones con propósito "seguimiento" (RN-83) |
+  | Contactos a base de datos, Mensajes de campaña, Recuperación de interesados, Otros enviados | Gestiones con ese propósito (RN-83) |
+  | Conversaciones respondidas | Personas distintas a las que el funcionario respondió en el chat |
+  | Conversaciones pendientes | Personas cuyo último mensaje del día quedó sin respuesta humana (la de la IA no cuenta; la enviada desde la app sí) |
+  | Interesados nuevos | Personas que aparecen como lead por primera vez, para quien las atendía |
+  | Interesados en seguimiento | Personas distintas con un seguimiento del funcionario ese día |
+  | Interesados con intención de inscripción | Leads marcados con intención de inscribirse ese día (RN-83) |
+  | Derivados a asesor | Derivaciones creadas por el funcionario, sin contar las canceladas |
+  | Inscripciones verificadas | Leads que el cruce con los inscritos (RN-41) pasó a inscrito ese día, para el último operador que los atendió |
+  | Observaciones / incidencias | Las que anota el funcionario al cerrar la jornada (RN-84) |
+
+  Las respuestas de la IA y las enviadas desde la app (RN-19) se informan en filas propias ("IA (fuera de horario)" y "App WhatsApp"); los mensajes de conversaciones que nadie recibió, en "Sin asignar". El cumplimiento de seguimiento cuenta como cumplido un seguimiento programado si hubo una gestión o un mensaje al contacto hasta el día programado.
+- **RN-83 · Propósito de lo enviado.** Cada gestión lleva un propósito: `seguimiento`, `base_datos` (contacto a una base importada), `campania`, `recuperacion` (lead perdido o en espera) u `otro`. La interfaz lo propone según el contexto: `base_datos` si el contacto vino de una importación y nunca escribió, `recuperacion` si el lead está perdido o en espera, `campania` si la gestión pertenece a una campaña, y `seguimiento` en los demás casos; el operador puede cambiarlo. La intención de inscribirse se marca en el lead cuando la IA la detecta (RN-72) o cuando el operador la marca en la ficha, y cuenta una sola vez por persona.
+- **RN-84 · Cierre de jornada.** Al terminar el día, el funcionario anota por sede lo que el CRM no ve: comentarios recibidos en las páginas, otros mensajes recibidos fuera del CRM y observaciones. Si no hubo actividad en un canal, el valor es 0. Puede corregirlo el mismo día; después, solo una administradora (queda en la bitácora).
 - **RN-90 · Acceso a reportes.** Metabase se conecta con un usuario de solo lectura que solo ve las vistas de reporte (`rpt_*`). Los reportes agregados no exponen nombres ni teléfonos; las vistas con datos personales solo están disponibles para las administradoras.
 - **RN-91 · Bitácora inmutable.** Los registros de auditoría no se editan ni se borran.
 
@@ -485,7 +520,7 @@ Valores iniciales aprobados por las administradoras. Se cambian desde la interfa
 | `asignacion.continuidad_dias` | 7 | RN-04 |
 | `asignacion.desconexion_min` | 15 | RN-08 |
 | `asignacion.alerta_sin_respuesta_min` | 15 | HU-14 |
-| `asignacion.desborde_activo` | verdadero | RN-81 |
+| `asignacion.desborde_activo` | falso | RN-81 |
 | `rafaga.silencio_seg` | 20 | RN-10 |
 | `rafaga.maximo_seg` | 60 | RN-10 |
 | `rafaga.max_adjuntos` | 10 | RN-11 |
@@ -557,16 +592,16 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 
 ## 9. Alcance de la demo (16 de diciembre)
 
-**Entran:** HU-01 a HU-08, HU-10 a HU-13, HU-15 a HU-17, HU-20, HU-21, HU-27, HU-29, HU-30, HU-32, HU-34 a HU-37, HU-41.
+**Entran:** HU-01 a HU-08, HU-10 a HU-13, HU-15 a HU-17, HU-20, HU-21, HU-27, HU-29, HU-30, HU-32, HU-34 a HU-37, HU-41, HU-44.
 
 **Recorrido que debe funcionar de punta a punta:**
 
 1. Se importa un Excel de campaña: los duplicados se unifican.
-2. Un mensaje llega al número de prueba de una sede y se asigna a la pareja de esa sede. Con la pareja ocupada y el desborde activo, pasa a otro operador.
+2. Un mensaje llega al número de prueba de una sede y se asigna a la pareja de esa sede. Una administradora activa el desborde y, con la pareja ocupada, el siguiente mensaje pasa a otro operador.
 3. El operador responde con un artículo del repositorio; el lead avanza a `informado`.
 4. Se completa la ficha y se deriva a Plataforma; el lead pasa a `derivado`.
 5. Se importa el Excel de inscritos: el lead pasa a `inscrito`.
-6. El tablero muestra el embudo y el perfil del prospecto.
+6. El informe diario de la jornada aparece calculado en el formato de la unidad, por funcionario y por sede; el tablero muestra el embudo y el perfil del prospecto.
 7. Una conversación sin respuesta del operador se reasigna sola a los 10 minutos.
 
 **Opcional si sobra tiempo:** HU-24 (extracción de la ficha con IA, solo con datos de prueba).
@@ -586,7 +621,7 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 | 7 | Palabras de baja | BAJA, STOP, NO MOLESTAR | Validar con marketing |
 | 8 | Horario de fin de semana | Sábados y domingos de 08:00 a 12:30 | Confirmar los turnos de fin de semana |
 | 9 | Coexistencia de WhatsApp | Cada número de sede queda en la app WhatsApp Business del teléfono, en el CRM y en WhatsApp Web en la computadora de la Dirección Nacional. Condiciones: usar WhatsApp Web en el navegador, porque la app de escritorio para Windows no sincroniza en coexistencia; abrir la app del teléfono al menos cada 13 días; hasta 4 dispositivos vinculados | Verificar al conectar cada número si la coexistencia limita la verificación del negocio y los límites de envío |
-| 10 | Informe diario por sede | Tablero en Metabase por sede y por pareja | Formato del informe de la unidad (por recibir) |
+| 10 | Informe diario | Una fila por funcionario, sede y día, porque cada pareja cubre dos sedes. Instagram se suma a "Otros recibidos", porque el formato no tiene columna propia | Confirmar con la unidad; se sugiere agregar una columna de Instagram al formato |
 
 ---
 
@@ -600,3 +635,4 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 | 0.4 | 2026-12-03 | Cambios surgidos del análisis de los Excel reales (documento 06): RN-30, RN-31, RN-40, RN-41 y RN-42 ampliadas; nuevas RN-43 a RN-46; nueva HU-40; HU-29 y HU-30 actualizadas. |
 | 0.5 | 2026-12-03 | Decisión de empezar limpio: nueva RN-47; RN-40 importa solo datos de la persona y su interés, con etiqueta de origen y marca de "sin WhatsApp"; las gestiones no se importan (RN-45, HU-29, HU-40); RN-34 advierte que los contactos de los Excel no traen consentimiento. |
 | 0.6 | 2026-12-03 | Nueva organización del equipo de telemarketing: 8 sedes y 8 operadores en parejas por sede. Nuevas RN-80 (equipos por sede) y RN-81 (desborde, que activa o desactiva una administradora); RN-03, RN-06 y RN-07 ajustadas. Nueva RN-19 (respuestas desde la app en coexistencia). Nuevas HU-41 (Demo), HU-42 (MVP) y HU-43 (Futuro). Horario de 07:45 a 22:00 y turnos de fin de semana. |
+| 0.7 | 2026-12-04 | Informe diario de telemarketing en el formato de la unidad: HU-44 (Demo), HU-45 (MVP), RN-82 (cómo se calcula cada columna), RN-83 (propósito de lo enviado e intención de inscripción) y RN-84 (cierre de jornada). HU-32 y HU-40 ajustadas. El desborde arranca apagado. |

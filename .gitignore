@@ -7,6 +7,9 @@ datos/
 !docs/05-backlog-demo/backlog-demo.csv
 !docs/06-datos-de-origen/plantilla-maestra.xlsx
 
+# Salidas de consola que se guardan para revisar (pueden traer datos)
+_registros/
+
 # Secretos y configuración local
 .env
 .env.*

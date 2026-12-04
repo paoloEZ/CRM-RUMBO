@@ -152,6 +152,20 @@ Cambios de disponibilidad (HU-05). Permite medir tiempo disponible por operador.
 
 Índices adicionales: `ix_usuario_estado_hist`.
 
+### `usuario_sede`
+
+Equipo responsable de cada sede (RN-80): los operadores que reciben primero sus conversaciones y trabajan sus bases. Un operador puede cubrir varias sedes.
+
+| Columna | Tipo | Nulo | Clave | Por defecto | Descripción |
+|---|---|---|---|---|---|
+| `usuario_id` | integer | no | PK, FK → usuario.id |  |  |
+| `sede_id` | smallint | no | PK, FK → sede.id |  |  |
+| `creado_en` | timestamp with time zone | no |  | now() |  |
+
+Claves compuestas: PK (usuario_id, sede_id).
+
+Índices adicionales: `ix_usuario_sede_sede`.
+
 ### `parametro`
 
 Parámetros configurables (sección 6 de la especificación).
@@ -582,7 +596,7 @@ Mensajes entrantes, salientes y notas internas (dirección "interna", HU-09).
 | `id` | bigint | no | PK | identidad |  |
 | `conversacion_id` | bigint | no | FK → conversacion.id |  |  |
 | `direccion` | text | no |  |  |  |
-| `autor_tipo` | text | no |  |  |  |
+| `autor_tipo` | text | no |  |  | app: respuesta enviada desde la app WhatsApp Business o un dispositivo vinculado (coexistencia, RN-19); no se sabe qué persona la escribió. |
 | `autor_usuario_id` | integer | sí | FK → usuario.id |  |  |
 | `tipo` | text | no |  | 'texto'::text |  |
 | `texto` | text | sí |  |  |  |

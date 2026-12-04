@@ -23,6 +23,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      # Esquema y pruebas, para T-03 y docs/02-modelo-de-datos/pruebas/correr.sh
+      - ./docs/02-modelo-de-datos:/esquema:ro
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     healthcheck:

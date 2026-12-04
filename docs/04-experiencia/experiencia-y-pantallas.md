@@ -1,6 +1,6 @@
 # 04 · Experiencia, pantallas e identidad visual
 
-**CRM de Marketing y Telemarketing** · Versión 0.1 (borrador) · 2 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.2 (borrador) · 3 de diciembre de 2026
 
 Este documento define **qué pantallas tiene el sistema, quién usa cada una y cómo se organizan**. Los wireframes y la identidad visual (nombre, colores, tipografía y componentes) están en dos diseños editables, enlazados en la sección 6. Las historias citadas (`HU-xx`) están en la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md).
 
@@ -25,16 +25,16 @@ Este documento define **qué pantallas tiene el sistema, quién usa cada una y c
 |---|---|---|---|---|---|
 | P01 | Iniciar sesión | `/login` | Todos | HU-34 | Demo |
 | P02 | **Bandeja** (lista, chat, ficha) | `/bandeja` | Operador, administradora | HU-01 a HU-10, HU-15, HU-16, HU-20, HU-23 a HU-25, HU-27 | Demo |
-| P03 | Cola (pestaña de la bandeja) | `/bandeja?vista=cola` | Operador, administradora | HU-06 | Demo |
-| P04 | Contactos (buscador) | `/contactos` | Operador, administradora | HU-17 | Demo |
+| P03 | Cola (pestaña de la bandeja): primero la de mis sedes; las demás, si el desborde está activo | `/bandeja?vista=cola` | Operador, administradora | HU-06, RN-80, RN-81 | Demo |
+| P04 | Contactos (buscador y "Mis sedes") | `/contactos` | Operador, administradora | HU-17 (Demo), HU-42 (MVP) | Demo |
 | P05 | Detalle de contacto | `/contactos/:id` | Operador, administradora | HU-03, HU-16, HU-18, HU-19 | Demo |
-| P06 | **Tablero en vivo** | `/supervision` | Administradora | HU-12 a HU-14 | Demo |
+| P06 | **Tablero en vivo**, agrupado por equipo de sede, con el interruptor de desborde | `/supervision` | Administradora | HU-12 a HU-14, HU-41 | Demo |
 | P07 | Repositorio: lista y editor de artículos | `/repositorio`, `/repositorio/:id` | Todos (operador: solo borradores) | HU-20 a HU-22 | Demo |
 | P08 | Derivaciones | `/derivaciones` | Operador, administradora | HU-27, HU-28 | MVP (en la demo, se derivan desde el chat) |
 | P09 | **Importaciones**: asistente de carga y resultados | `/importaciones` | Administradora | HU-29 a HU-31 | Demo |
 | P10 | Reportes | `/reportes` | Administradora | HU-32, HU-33 | Demo (tableros de Metabase) |
 | P11 | Campañas | `/campanias` | Administradora | HU-38 | MVP |
-| P12 | Administración: usuarios, líneas, catálogos, parámetros, horario | `/admin/...` | Administradora, admin. técnico | HU-34 a HU-37 | Demo (mínimo) |
+| P12 | Administración: usuarios, equipos por sede, líneas, catálogos, parámetros, horario | `/admin/...` | Administradora, admin. técnico | HU-34 a HU-37, HU-41 | Demo (mínimo) |
 | P13 | Bitácora | `/admin/bitacora` | Administradora, admin. técnico | HU-39 | MVP |
 
 **Barra superior, en todas las pantallas:** selector de estado del usuario (disponible, en pausa, desconectado; HU-05), contador de conversaciones propias sobre el tope (por ejemplo, `5 / 8`), aviso de la cola y menú de usuario.
@@ -129,3 +129,4 @@ Copia local de los tokens del sistema de diseño, para usar en el frontend: [`ru
 | Versión | Fecha | Cambio |
 |---|---|---|
 | 0.1 | 2026-12-02 | Primer borrador: principios, mapa de pantallas, bandeja y colores con significado. |
+| 0.2 | 2026-12-03 | Equipos por sede (especificación v0.6): cola por sedes, tablero agrupado por equipo con interruptor de desborde, "Mis sedes" en contactos, equipos en administración. En el chat, las respuestas enviadas desde la app WhatsApp se marcan "respondido desde la app" (RN-19). Los wireframes se actualizan al construir esas pantallas. |

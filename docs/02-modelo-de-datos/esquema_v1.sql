@@ -1,6 +1,6 @@
 -- =====================================================================
 -- CRM de Marketing y Telemarketing · Esquema PostgreSQL v1 (borrador)
--- Fecha: 2026-12-03 (v1.4: empezar limpio, RN-47; antes v1.3: análisis de los Excel, documento 06) · PostgreSQL 16 + pgvector
+-- Fecha: 2026-12-03 (v1.5: equipos por sede, desborde y respuestas desde la app, RN-19, RN-80, RN-81; antes v1.4: empezar limpio, RN-47) · PostgreSQL 16 + pgvector
 --
 -- Fuente: docs/02-modelo-de-datos/modelo-de-datos-logico.md
 -- Las reglas citadas (RN-xx, HU-xx) están en
@@ -175,6 +175,15 @@ CREATE TABLE usuario_estado_historial (
 );
 COMMENT ON TABLE usuario_estado_historial IS 'Cambios de disponibilidad (HU-05). Permite medir tiempo disponible por operador.';
 CREATE INDEX ix_usuario_estado_hist ON usuario_estado_historial (usuario_id, desde);
+
+CREATE TABLE usuario_sede (
+  usuario_id  integer  NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+  sede_id     smallint NOT NULL REFERENCES sede(id),
+  creado_en   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (usuario_id, sede_id)
+);
+CREATE INDEX ix_usuario_sede_sede ON usuario_sede (sede_id);
+COMMENT ON TABLE usuario_sede IS 'Equipo responsable de cada sede (RN-80): los operadores que reciben primero sus conversaciones y trabajan sus bases. Un operador puede cubrir varias sedes.';
 
 CREATE TABLE parametro (
   clave            text PRIMARY KEY,
@@ -582,7 +591,7 @@ CREATE TABLE conversacion_asignacion (
   conversacion_id  bigint NOT NULL REFERENCES conversacion(id),
   usuario_id       integer NOT NULL REFERENCES usuario(id),
   motivo           text NOT NULL CHECK (motivo IN ('rotacion', 'continuidad', 'toma', 'transferencia',
-                                                   'reasignacion_tiempo', 'administradora')),
+                                                   'reasignacion_tiempo', 'administradora', 'desborde')),
   asignado_por     integer REFERENCES usuario(id),
   inicio           timestamptz NOT NULL DEFAULT now(),
   fin              timestamptz,
@@ -597,7 +606,7 @@ CREATE TABLE mensaje (
   id                   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   conversacion_id      bigint NOT NULL REFERENCES conversacion(id),
   direccion            text NOT NULL CHECK (direccion IN ('entrante', 'saliente', 'interna')),
-  autor_tipo           text NOT NULL CHECK (autor_tipo IN ('prospecto', 'operador', 'ia', 'sistema')),
+  autor_tipo           text NOT NULL CHECK (autor_tipo IN ('prospecto', 'operador', 'ia', 'sistema', 'app')),
   autor_usuario_id     integer REFERENCES usuario(id),
   tipo                 text NOT NULL DEFAULT 'texto'
                        CHECK (tipo IN ('texto', 'imagen', 'audio', 'video', 'documento', 'sticker', 'ubicacion',
@@ -616,9 +625,11 @@ CREATE TABLE mensaje (
   payload              jsonb,
   CHECK (direccion <> 'entrante' OR autor_tipo = 'prospecto'),
   CHECK (direccion <> 'interna' OR (autor_tipo = 'operador' AND externo_id IS NULL)),
-  CHECK (autor_tipo <> 'operador' OR autor_usuario_id IS NOT NULL)
+  CHECK (autor_tipo <> 'operador' OR autor_usuario_id IS NOT NULL),
+  CHECK (autor_tipo <> 'app' OR (direccion = 'saliente' AND autor_usuario_id IS NULL))
 );
 COMMENT ON TABLE mensaje IS 'Mensajes entrantes, salientes y notas internas (dirección "interna", HU-09).';
+COMMENT ON COLUMN mensaje.autor_tipo IS 'app: respuesta enviada desde la app WhatsApp Business o un dispositivo vinculado (coexistencia, RN-19); no se sabe qué persona la escribió.';
 COMMENT ON COLUMN mensaje.externo_id IS 'ID del mensaje en Meta (wamid). Único: evita duplicados por reintentos (RN-17).';
 COMMENT ON COLUMN mensaje.lote_id IS 'Agrupa los mensajes de una ráfaga (RN-10).';
 COMMENT ON COLUMN mensaje.articulo_version_id IS 'Versión del artículo del repositorio usada en el mensaje (RN-21, RN-62).';
@@ -827,6 +838,11 @@ SELECT
   cv.id                                  AS conversacion_id,
   li.nombre                              AS linea,
   s.nombre                               AS sede_linea,
+  se.nombre                              AS sede_atencion,
+  EXISTS (SELECT 1 FROM conversacion_asignacion ca
+          WHERE ca.conversacion_id = cv.id AND ca.motivo = 'desborde') AS hubo_desborde,
+  EXISTS (SELECT 1 FROM mensaje m
+          WHERE m.conversacion_id = cv.id AND m.autor_tipo = 'app')     AS respondida_desde_app,
   cv.estado,
   cv.motivo_cierre,
   u.nombre                               AS operador,
@@ -841,8 +857,10 @@ SELECT
 FROM conversacion cv
 JOIN linea li       ON li.id = cv.linea_id
 LEFT JOIN sede s    ON s.id = li.sede_id
+LEFT JOIN lead ld   ON ld.id = cv.lead_id
+LEFT JOIN sede se   ON se.id = coalesce(li.sede_id, ld.sede_id)
 LEFT JOIN usuario u ON u.id = cv.operador_id;
-COMMENT ON VIEW rpt_conversacion IS 'Operación y desempeño: tiempos de respuesta, volumen por hora, cierres (HU-12, HU-32).';
+COMMENT ON VIEW rpt_conversacion IS 'Operación y desempeño: tiempos de respuesta, volumen por hora, cierres, desbordes y respuestas desde la app (HU-12, HU-32). sede_atencion: la de la línea o, en líneas sin sede, la de interés del lead (RN-80).';
 
 -- =====================================================================
 -- 13. Datos iniciales
@@ -864,10 +882,11 @@ INSERT INTO motivo_perdida (nombre) VALUES
   ('Costo'), ('Distancia o ubicación'), ('Horario'), ('Eligió otra universidad'),
   ('Carrera no ofertada en su sede'), ('No responde'), ('Postergó sus estudios'), ('Otro');
 
--- Horario de atención aprobado (hora de Bolivia)
+-- Horario de atención (hora de Bolivia). Lunes a viernes en dos turnos.
+-- Sábado y domingo: turnos de fin de semana, horario provisional hasta que se confirme.
 INSERT INTO horario_atencion (dia_semana, hora_inicio, hora_fin) VALUES
-  (1, '08:00', '22:00'), (2, '08:00', '22:00'), (3, '08:00', '22:00'),
-  (4, '08:00', '22:00'), (5, '08:00', '22:00'), (6, '08:00', '12:30');
+  (1, '07:45', '22:00'), (2, '07:45', '22:00'), (3, '07:45', '22:00'),
+  (4, '07:45', '22:00'), (5, '07:45', '22:00'), (6, '08:00', '12:30'), (7, '08:00', '12:30');
 
 -- Parámetros (sección 6 de la especificación)
 INSERT INTO parametro (clave, valor, descripcion) VALUES
@@ -876,6 +895,7 @@ INSERT INTO parametro (clave, valor, descripcion) VALUES
   ('asignacion.continuidad_dias',        '7',     'Días en que un contacto vuelve con su último operador (RN-04)'),
   ('asignacion.desconexion_min',         '15',    'Minutos sin sesión para devolver conversaciones a la cola (RN-08)'),
   ('asignacion.alerta_sin_respuesta_min','15',    'Minutos en en_atencion antes de alertar (HU-14)'),
+  ('asignacion.desborde_activo',         'true',  'Si el equipo de la sede no puede atender, la conversación pasa al resto (RN-81)'),
   ('rafaga.silencio_seg',                '20',    'Segundos de silencio que cierran un lote de mensajes (RN-10)'),
   ('rafaga.maximo_seg',                  '60',    'Duración máxima de un lote (RN-10)'),
   ('rafaga.max_adjuntos',                '10',    'Adjuntos por lote antes del aviso (RN-11)'),

@@ -37,7 +37,7 @@ Ordenado por prioridad. Dentro de cada grupo, en el orden en que conviene constr
 | T-03 ✅ | Fundaciones | Migración inicial | Alembic con esquema_v1.sql y datos iniciales; comando para recrear la base | — | 2 | T-02 |
 | T-04 ✅ | Fundaciones | Base del backend | FastAPI: configuración, sesión de base de datos, /salud, logs estructurados, pytest | RNF-12 | 3 | T-03 |
 | T-05 | Fundaciones | Inicio de sesión y roles | Login, sesión con expiración, Argon2, permisos por rol; usuarios de prueba por script | HU-34, RNF-05 | 2 | T-04 |
-| T-08 | Fundaciones | Catálogos provisionales | Las 8 sedes, carreras, oferta y periodo 1/2027 con datos provisionales; parejas por sede por script | HU-37, HU-41 | 1,5 | T-03 |
+| T-08 ✅ | Fundaciones | Catálogos provisionales | Las 8 sedes, carreras, oferta y periodo 1/2027 con datos provisionales; parejas por sede por script | HU-37, HU-41 | 1,5 | T-03 |
 | T-06 | Fundaciones | Base del frontend | React + TypeScript + Vite, rutas, barra superior, variables CSS desde rumbo-tokens.json, pantalla de login | P01 | 3 | T-05 |
 | T-07 | Fundaciones | Conexión con Meta | App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare | HU-36 | 2 | T-04 |
 | T-09 | Datos | Normalización de teléfonos | RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06) | RN-30 | 2 | T-04 |

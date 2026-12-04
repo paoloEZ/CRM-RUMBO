@@ -4,8 +4,9 @@ Uso (con el entorno de Docker levantado):
 
     docker compose exec backend python scripts/recrear_base.py --si
 
-Borra TODOS los datos del CRM. No toca las bases de n8n ni de Metabase.
-Se niega a correr si ENTORNO=produccion.
+Borra TODOS los datos del CRM, aplica las migraciones y vuelve a cargar los
+catálogos provisionales (salvo con --sin-catalogos). No toca las bases de n8n
+ni de Metabase. Se niega a correr si ENTORNO=produccion.
 """
 
 import os
@@ -41,9 +42,14 @@ def main() -> int:
     print("Esquema crm vacío. Aplicando migraciones...")
 
     resultado = subprocess.run(["alembic", "upgrade", "head"], cwd=RAIZ_BACKEND)
-    if resultado.returncode == 0:
-        print("Base recreada.")
-    return resultado.returncode
+    if resultado.returncode != 0:
+        return resultado.returncode
+    if "--sin-catalogos" not in sys.argv[1:]:
+        resultado = subprocess.run([sys.executable, "scripts/cargar_catalogos.py"], cwd=RAIZ_BACKEND)
+        if resultado.returncode != 0:
+            return resultado.returncode
+    print("Base recreada.")
+    return 0
 
 
 if __name__ == "__main__":

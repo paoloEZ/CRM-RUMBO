@@ -8,7 +8,7 @@ API en **Python + FastAPI** sobre PostgreSQL 16. Recibe los webhooks de Meta, re
 backend/
 ├── app/
 │   ├── main.py              # crea la aplicación y monta los routers
-│   ├── nucleo/              # config.py, bd.py, logs.py, solicitudes.py (middleware), salud.py; luego seguridad y horario hábil
+│   ├── nucleo/              # config.py, bd.py, logs.py, solicitudes.py (middleware), salud.py, texto.py; luego seguridad y horario hábil
 │   ├── canales/             # webhooks y envío: WhatsApp, Facebook, Instagram, TikTok
 │   ├── tiempo_real/         # WebSocket para bandeja y supervisión
 │   └── modulos/             # uno por módulo funcional (docs/01, sección 3)
@@ -23,7 +23,8 @@ backend/
 │       ├── admin/           # M9: usuarios, líneas, catálogos, parámetros
 │       └── auditoria/       # M10
 ├── migraciones/             # Alembic: versions/ (migraciones) y sql/ (SQL congelado que ejecutan)
-├── scripts/                 # Tareas sueltas: recrear_base.py
+├── scripts/                 # Tareas sueltas: recrear_base.py, cargar_catalogos.py
+├── semillas/                # Datos provisionales que se cargan por script (sin datos personales)
 ├── tests/
 ├── pyproject.toml
 └── Dockerfile
@@ -56,13 +57,32 @@ El esquema de la base se maneja con **Alembic**. Las migraciones corren como `cr
 
 - **Al levantar el backend** (`docker compose up`), el contenedor aplica primero las migraciones pendientes (`alembic upgrade head`) y después arranca la API.
 - **La migración `0001`** crea el esquema de diseño v1.6 completo: 43 tablas, 4 vistas de reporte, funciones, triggers y datos iniciales. También da los permisos (Metabase solo lee las vistas `rpt_*`; el backend no puede modificar la bitácora). Ejecuta los archivos de `migraciones/sql/` en una sola transacción: si algo falla, no queda nada a medias.
-- **Para empezar de cero** (borra todos los datos del CRM, no los de n8n ni Metabase):
+- **Para empezar de cero** (borra todos los datos del CRM, no los de n8n ni Metabase, y vuelve a cargar los catálogos provisionales; con `--sin-catalogos` los deja vacíos):
 
   ```bash
   docker compose exec backend python scripts/recrear_base.py --si
   ```
 
   Se niega a correr si `ENTORNO=produccion`.
+
+## Catálogos provisionales
+
+Al arrancar con la base vacía, el backend carga los catálogos de `semillas/catalogos_provisionales.json` (T-08):
+
+- las 8 sedes, con Campus Florida como alias de Cochabamba;
+- las 9 carreras que aparecen en los Excel de ejemplo, y provisionalmente todas en todas las sedes, presencial;
+- el periodo 1/2027 (captación del 1/9/2026 al 28/2/2027);
+- alias de sedes y carreras vistos en los Excel;
+- las parejas por sede, con los usuarios ficticios `funcionario1@rumbo.test` a `funcionario8@rumbo.test`.
+
+Los equipos solo se asignan a usuarios que ya existen: después de crear los usuarios (T-05), se vuelve a correr el cargador. Se puede correr las veces que haga falta, porque actualiza sin duplicar:
+
+```bash
+docker compose exec backend python scripts/cargar_catalogos.py          # cargar o actualizar
+docker compose exec backend python scripts/cargar_catalogos.py --sql    # ver el SQL sin aplicarlo
+```
+
+Cuando la unidad cargue la oferta real, se reemplaza el archivo (o se edita desde la administración, HU-37) y se vuelve a correr.
 
 ### Cómo cambiar el esquema
 

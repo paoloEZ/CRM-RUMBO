@@ -35,15 +35,17 @@ Al crearse el volumen por primera vez, [`postgres/init/01-roles-y-bases.sh`](pos
 
 | Rol | Puede | Lo usa |
 |---|---|---|
-| `crm_migraciones` | Es dueño del esquema `crm`; crea y modifica tablas | Migraciones (T-03) |
+| `crm_migraciones` | Es dueño del esquema `crm`; crea y modifica tablas | Migraciones de Alembic, al arrancar el backend |
 | `crm_app` | Leer y escribir datos en `crm`; no puede crear ni borrar tablas | Backend |
-| `crm_automatizacion` | Solo entrar al esquema; sus permisos se dan en las migraciones | n8n |
-| `metabase_lector` | Solo entrar al esquema; recibe `SELECT` sobre las vistas `rpt_*` en las migraciones | Metabase |
+| `crm_automatizacion` | Solo entrar al esquema; sus permisos se darán en una migración cuando n8n los necesite | n8n |
+| `metabase_lector` | Solo las vistas `rpt_*` (la migración `0001` le da `SELECT`) | Metabase |
 | `n8n`, `metabase` | Solo sus propias bases internas, sin acceso a `crm` | n8n y Metabase |
 
 Las extensiones `vector` y `pg_trgm` se crean aquí porque necesitan superusuario.
 
-Este script corre **una sola vez**. Si cambias contraseñas o el script, hay que borrar el volumen (se pierden los datos locales):
+Las tablas no las crea este script: las crea la **migración inicial**, que el backend aplica solo al arrancar (ver [backend/README.md](../backend/README.md#migraciones)). Para empezar de cero sin tocar n8n ni Metabase: `docker compose exec backend python scripts/recrear_base.py --si`.
+
+Este script corre **una sola vez**. Si cambias contraseñas o el script, hay que borrar el volumen (se pierden los datos locales, también los de n8n y Metabase):
 
 ```bash
 docker compose down -v

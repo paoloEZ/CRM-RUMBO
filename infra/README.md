@@ -1,15 +1,68 @@
 # Infraestructura
 
-Todo corre con **Docker Compose**: PostgreSQL 16 con pgvector, backend, frontend, n8n y Metabase. En producción se publica con **Cloudflare Tunnel** sobre un servidor Oracle Cloud Always Free.
+Todo corre con **Docker Compose**. El archivo está en la raíz del repositorio ([`compose.yaml`](../compose.yaml)) para que alcance con `docker compose up`. Esta carpeta guarda lo que los contenedores necesitan: scripts de arranque de PostgreSQL y, más adelante, la configuración del túnel de Cloudflare.
 
-> Se arma en T-02 (entorno de desarrollo) y T-27 (entorno de la demo).
+## Servicios
 
+| Servicio | Imagen | En tu PC | Para qué |
+|---|---|---|---|
+| `db` | `pgvector/pgvector:0.8.7-pg16` | `localhost:5432` | PostgreSQL 16 con pgvector y pg_trgm |
+| `backend` | se construye desde `backend/` (Python 3.13) | http://localhost:8000/salud | API FastAPI, con recarga automática |
+| `frontend` | se construye desde `frontend/` (Node 24, Vite 8.4) | http://localhost:5173 | Interfaz; reenvía `/api` y `/ws` al backend |
+| `n8n` | `docker.n8n.io/n8nio/n8n:3.4.3` | http://localhost:5678 | Automatizaciones |
+| `metabase` | `metabase/metabase:v0.64.1` | http://localhost:3000 | Tableros de reportes |
+
+Los puertos se publican solo en `127.0.0.1`: nadie en la red de la oficina puede entrar a tu entorno. Las versiones están fijadas a propósito; se actualizan cambiando la etiqueta y probando.
+
+## Primera vez
+
+Requisitos: Docker Desktop (en Windows, con WSL 2) y unos 4 GB de memoria libres para los cinco servicios.
+
+```bash
+cp .env.example .env          # en PowerShell: Copy-Item .env.example .env
+# editar .env y reemplazar cada "cambiar-..." por una clave propia
+docker compose up -d
+docker compose ps             # db y backend deben verse "healthy"
 ```
-infra/
-├── docker-compose.yml        # desarrollo
-├── docker-compose.demo.yml   # ajustes para la demo
-├── postgres/                 # scripts de arranque (extensiones, roles)
-└── cloudflared/              # configuración del túnel (sin credenciales)
+
+Luego abrir http://localhost:5173: la página debe decir **Backend: ok**. n8n y Metabase piden crear su usuario administrador la primera vez.
+
+¿Poca memoria? Levanta solo lo necesario para programar: `docker compose up -d db backend frontend`.
+
+## Base de datos
+
+Al crearse el volumen por primera vez, [`postgres/init/01-roles-y-bases.sh`](postgres/init/01-roles-y-bases.sh) prepara:
+
+| Rol | Puede | Lo usa |
+|---|---|---|
+| `crm_migraciones` | Es dueño del esquema `crm`; crea y modifica tablas | Migraciones (T-03) |
+| `crm_app` | Leer y escribir datos en `crm`; no puede crear ni borrar tablas | Backend |
+| `crm_automatizacion` | Solo entrar al esquema; sus permisos se dan en las migraciones | n8n |
+| `metabase_lector` | Solo entrar al esquema; recibe `SELECT` sobre las vistas `rpt_*` en las migraciones | Metabase |
+| `n8n`, `metabase` | Solo sus propias bases internas, sin acceso a `crm` | n8n y Metabase |
+
+Las extensiones `vector` y `pg_trgm` se crean aquí porque necesitan superusuario.
+
+Este script corre **una sola vez**. Si cambias contraseñas o el script, hay que borrar el volumen (se pierden los datos locales):
+
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
-Las variables van en un `.env` en la raíz del repositorio, copiado de `.env.example`. El `.env` nunca se sube.
+Para conectarte con un cliente (DBeaver, pgAdmin): `localhost:5432`, base `crm`, usuario `crm_app` o `crm_migraciones`.
+
+## Comandos útiles
+
+```bash
+docker compose logs -f backend        # ver registros de un servicio
+docker compose restart backend        # reiniciar uno
+docker compose build backend          # reconstruir tras cambiar requirements.txt
+docker compose exec db psql -U postgres -d crm
+docker compose down                   # detener todo (los datos quedan en los volúmenes)
+```
+
+## Pendiente
+
+- Cloudflare Tunnel para recibir los webhooks de Meta: T-07 (túnel rápido) y T-27 (demo).
+- `compose.demo.yaml` con imágenes de producción (frontend estático, sin recarga): T-27.

@@ -16,6 +16,17 @@ CRM propio para la Unidad de Marketing y Telemarketing de UNITEPC (9 sedes en Bo
 
 Cómo se trabaja (ramas, mensajes de commit, revisión): [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Cómo levantarlo
+
+Con Docker Desktop instalado:
+
+```bash
+cp .env.example .env    # y reemplazar cada "cambiar-..." por una clave propia
+docker compose up -d
+```
+
+La interfaz queda en http://localhost:5173, la API en http://localhost:8000, n8n en http://localhost:5678 y Metabase en http://localhost:3000. Detalles, roles de base de datos y comandos útiles: [infra/README.md](infra/README.md).
+
 ## Arquitectura en una línea
 
 PostgreSQL 16 + pgvector · backend FastAPI (webhooks de Meta, asignación, tiempo real, IA con Gemini) · frontend React · n8n para tareas asíncronas · Metabase para reportes · todo en Docker Compose sobre Oracle Cloud Always Free.

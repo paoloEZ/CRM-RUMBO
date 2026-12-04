@@ -1,5 +1,5 @@
-# Dependencias del backend, con rangos de versión. Para fijar las versiones exactas (con red):
-#   docker compose run --rm backend pip freeze > requirements.lock
+# Dependencias directas del backend, con rangos de versión. Las versiones exactas que se
+# instalan están en requirements.lock (ver backend/README.md).
 fastapi>=0.120,<1
 # opentelemetry-api 1.46.0 (4/12/2026) rompe la telemetría integrada de FastAPI 0.165.1: cada solicitud
 # responde 500 con "get_logger() takes 1 positional argument". Quitar el tope cuando FastAPI lo corrija.

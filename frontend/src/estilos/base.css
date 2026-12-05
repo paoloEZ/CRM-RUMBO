@@ -119,6 +119,14 @@ a {
   color: var(--ink);
   font: inherit;
 }
+.campo__control:-webkit-autofill,
+.campo__control:-webkit-autofill:hover,
+.campo__control:-webkit-autofill:focus {
+  /* El autocompletado del navegador pinta su propio fondo: se fuerza el del tema */
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--surface-card) inset;
+  caret-color: var(--ink);
+}
 .campo__grupo {
   position: relative;
 }
@@ -203,6 +211,11 @@ a {
   background: var(--brand-soft);
   color: var(--brand);
 }
+.icono {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
 .barra__usuario {
   display: flex;
   align-items: center;
@@ -258,6 +271,7 @@ a {
 }
 .chip {
   display: inline-block;
+  justify-self: start; /* dentro de una grilla, no se estira a todo el ancho */
   padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--brand-soft);

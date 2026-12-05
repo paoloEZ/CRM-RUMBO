@@ -24,7 +24,7 @@ frontend/
 - **Inicio por rol** (documento 04, 2.1): operador → `/bandeja`; administradora → `/supervision`; admin técnico → `/admin`.
 - **Permisos**: la barra muestra solo las secciones del rol, y una ruta de otro rol muestra "No tienes acceso". El permiso real lo aplica el backend; el frontend solo evita mostrar lo que no corresponde.
 - **Navegación**: un enrutador mínimo propio (`app/rutas.tsx`) con el historial del navegador. Alcanza para las rutas de la demo; si hiciera falta más, se cambia por React Router sin tocar las pantallas.
-- **Tema**: claro u oscuro con el botón ☾/☀; sin elección, sigue al sistema operativo.
+- **Tema**: claro u oscuro con el botón de luna o sol; sin elección, sigue al sistema operativo.
 - **Estilos**: solo variables de `tokens.css` (nada de colores sueltos). Si cambia `rumbo-tokens.json`:
 
   ```bash

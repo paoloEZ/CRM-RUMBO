@@ -15,13 +15,11 @@ pytest.importorskip("sqlalchemy")
 from fastapi import Depends  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
-from sqlalchemy.exc import OperationalError  # noqa: E402
-from sqlalchemy.orm import Session  # noqa: E402
 
 from app.main import aplicacion, app  # noqa: E402
 from app.nucleo import autenticacion  # noqa: E402
 from app.nucleo.autenticacion import COOKIE, UsuarioActual, requiere_rol  # noqa: E402
-from app.nucleo.bd import obtener_motor, obtener_sesion  # noqa: E402
+from app.nucleo.bd import obtener_sesion  # noqa: E402
 from app.nucleo.contrasenas import hashear  # noqa: E402
 
 CLAVE = "clave-de-prueba-123"
@@ -30,20 +28,6 @@ CLAVE = "clave-de-prueba-123"
 @aplicacion.get("/_prueba/solo-administradoras", include_in_schema=False)
 def _solo_administradoras(usuario: UsuarioActual = Depends(requiere_rol("administradora", "admin_tecnico"))):
     return {"ok": usuario.nombre}
-
-
-@pytest.fixture
-def sesion():
-    try:
-        conexion = obtener_motor().connect()
-    except OperationalError:
-        pytest.skip("no hay base de datos disponible")
-    transaccion = conexion.begin()
-    sesion = Session(bind=conexion, join_transaction_mode="create_savepoint")
-    yield sesion
-    sesion.close()
-    transaccion.rollback()
-    conexion.close()
 
 
 @pytest.fixture
@@ -57,13 +41,20 @@ def cliente(sesion):
 
 def _crear(sesion, email, rol="operador", activo=True):
     return sesion.execute(
-        text("INSERT INTO usuario (nombre, email, hash_contrasena, rol, activo) VALUES ('Prueba', :e, :h, :r, :a) RETURNING id"),
+        text(
+            "INSERT INTO usuario (nombre, email, hash_contrasena, rol, activo) VALUES ('Prueba', :e, :h, :r, :a) RETURNING id"
+        ),
         {"e": email, "h": hashear(CLAVE), "r": rol, "a": activo},
     ).scalar_one()
 
 
 def _acciones(sesion, usuario_id):
-    return [f[0] for f in sesion.execute(text("SELECT accion FROM auditoria WHERE usuario_id = :u ORDER BY id"), {"u": usuario_id})]
+    return [
+        f[0]
+        for f in sesion.execute(
+            text("SELECT accion FROM auditoria WHERE usuario_id = :u ORDER BY id"), {"u": usuario_id}
+        )
+    ]
 
 
 def test_ingreso_correcto_deja_cookie_segura(cliente, sesion):
@@ -90,7 +81,9 @@ def test_usuario_desactivado_no_entra(cliente, sesion):
     uid = _crear(sesion, "prueba.op@rumbo.test", activo=False)
     r = cliente.post("/auth/ingresar", json={"email": "prueba.op@rumbo.test", "contrasena": CLAVE})
     assert r.status_code == 401
-    motivo = sesion.execute(text("SELECT detalle->>'motivo' FROM auditoria WHERE usuario_id = :u"), {"u": uid}).scalar_one()
+    motivo = sesion.execute(
+        text("SELECT detalle->>'motivo' FROM auditoria WHERE usuario_id = :u"), {"u": uid}
+    ).scalar_one()
     assert motivo == "inactivo"
 
 

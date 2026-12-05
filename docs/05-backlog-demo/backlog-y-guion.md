@@ -41,7 +41,7 @@ Ordenado por prioridad. Dentro de cada grupo, en el orden en que conviene constr
 | T-06 ✅ | Fundaciones | Base del frontend | React + TypeScript + Vite, rutas, barra superior, variables CSS desde rumbo-tokens.json, pantalla de login | P01 | 3 | T-05 |
 | T-07 | Fundaciones | Conexión con Meta | App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare | HU-36 | 2 | T-04 |
 | T-09 ✅ | Datos | Normalización de teléfonos | RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06) | RN-30 | 2 | T-04 |
-| T-12 | WhatsApp | Recepción de mensajes | Webhook con verificación de firma; contacto e identidad; conversación abierta única; mensajes sin duplicados; copias de lo enviado desde la app (coexistencia) sin importar el historial | RN-12, RN-17, RN-19, RNF-01 | 5 | T-07, T-09 |
+| T-12 ✅ | WhatsApp | Recepción de mensajes | Webhook con verificación de firma; contacto e identidad; conversación abierta única; mensajes sin duplicados; copias de lo enviado desde la app (coexistencia) sin importar el historial | RN-12, RN-17, RN-19, RNF-01 | 5 | T-07, T-09 |
 | T-13 | WhatsApp | Envío de mensajes | Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 2,5 | T-12 |
 | T-15 | Asignación | Motor de asignación | Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; prueba de dos asignaciones simultáneas | RN-01 a RN-04, RN-07, RN-80, RN-81 | 6 | T-12 |
 | T-16 | Asignación | Temporizadores | Reasignación por primera respuesta vencida y cierre a las 72 h; tarea cada minuto | RN-05, RN-15 | 2 | T-15 |

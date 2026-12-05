@@ -421,7 +421,7 @@ Como **administradora**, quiero ver quién hizo qué y cuándo en acciones sensi
     - `no_es_telefono`: identificador interno de 13 a 15 dígitos sin código de país reconocible. Si más de la mitad de una columna está en este estado, todos sus valores con forma de teléfono pasan a `probable` (regla de columna).
     - `vacio`.
 
-    Implementación de referencia y pruebas con casos reales: [documento 06](../06-datos-de-origen/analisis-y-reglas-de-importacion.md), sección 6.
+    Implementación: `backend/app/nucleo/telefonos.py`, con sus pruebas en `backend/tests/test_telefonos.py` (casos con la forma de los Excel reales, números ficticios). Origen: código de referencia del [documento 06](../06-datos-de-origen/analisis-y-reglas-de-importacion.md), sección 6.
 - **RN-31 · Identidad y unicidad.** En WhatsApp, la identidad de una persona es su *business-scoped user ID* (BSUID), que Meta envía en todos los webhooks de mensajes; el teléfono llega además cuando está disponible. Un contacto puede existir sin teléfono. Dos registros con el mismo BSUID, o con el mismo teléfono en estado `valido`, son el mismo contacto. El CI, cuando existe, es único. El nombre de perfil de WhatsApp se guarda en la identidad del canal y nunca completa el nombre de la ficha.
 - **RN-32 · Datos que no se sobrescriben.** Una importación o una sugerencia de la IA nunca reemplaza un dato ya confirmado por un humano; solo completa campos vacíos.
 - **RN-33 · Ficha mínima.** La ficha está completa cuando tiene nombre, sede de interés, carrera de interés, edad (declarada o por fecha de nacimiento) y sexo. La edad declarada se guarda con su fecha, para calcular la edad en cualquier momento posterior. El sexo admite `femenino`, `masculino` y `prefiere_no_decir`.

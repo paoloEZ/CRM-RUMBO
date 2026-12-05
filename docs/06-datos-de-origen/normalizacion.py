@@ -1,4 +1,8 @@
-"""Normalización de teléfonos (propuesta RN-30 v2). Referencia para T-09."""
+"""Normalización de teléfonos (propuesta RN-30 v2). Referencia histórica.
+
+La versión en uso es backend/app/nucleo/telefonos.py (T-09): suma los seis países por
+defecto, notación científica de Excel, prefijo 00 y celdas con varios números.
+"""
 import re
 from dataclasses import dataclass
 

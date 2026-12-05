@@ -1,0 +1,65 @@
+// Cliente de la API del backend. Todas las llamadas pasan por /api (Vite las reenvía al backend)
+// y llevan la cookie de sesión. Los errores llegan como ErrorApi con un mensaje para mostrar.
+
+export class ErrorApi extends Error {
+  readonly estado: number;
+  readonly idSolicitud: string | null;
+
+  constructor(mensaje: string, estado: number, idSolicitud: string | null = null) {
+    super(mensaje);
+    this.name = "ErrorApi";
+    this.estado = estado;
+    this.idSolicitud = idSolicitud;
+  }
+}
+
+/** Se emite cuando el backend responde 401: la sesión venció o la cerraron. */
+export const EVENTO_SESION_VENCIDA = "rumbo:sesion-vencida";
+
+const MENSAJES: Record<number, string> = {
+  0: "No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.",
+  401: "Inicia sesión para continuar.",
+  403: "No tienes permiso para esta acción.",
+  404: "No se encontró lo que buscabas.",
+  422: "Revisa los datos ingresados.",
+  429: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+  500: "Ocurrió un error en el servidor.",
+};
+
+function mensajePara(estado: number, cuerpo: unknown): string {
+  if (cuerpo && typeof cuerpo === "object") {
+    const datos = cuerpo as { detail?: unknown; error?: unknown };
+    if (typeof datos.detail === "string") return datos.detail;
+    if (typeof datos.error === "string") return datos.error;
+  }
+  return MENSAJES[estado] ?? (estado >= 500 ? MENSAJES[500] : "No se pudo completar la acción.");
+}
+
+async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`/api${ruta}`, {
+      method: metodo,
+      credentials: "same-origin",
+      headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    });
+  } catch {
+    throw new ErrorApi(MENSAJES[0], 0);
+  }
+
+  if (respuesta.status === 204) return undefined as T;
+  const datos: unknown = await respuesta.json().catch(() => null);
+
+  if (!respuesta.ok) {
+    if (respuesta.status === 401) window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA));
+    const idSolicitud = respuesta.headers.get("x-request-id");
+    throw new ErrorApi(mensajePara(respuesta.status, datos), respuesta.status, idSolicitud);
+  }
+  return datos as T;
+}
+
+export const api = {
+  get: <T>(ruta: string) => solicitar<T>("GET", ruta),
+  post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>("POST", ruta, cuerpo),
+};

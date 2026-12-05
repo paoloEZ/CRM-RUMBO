@@ -5,10 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
+    "tipos": "tsc --noEmit",
+    "tokens": "node scripts/generar-tokens.mjs ../docs/04-experiencia/rumbo-tokens.json src/estilos/tokens.css",
     "preview": "vite preview"
   },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "~6.0.3",
     "vite": "~8.4.0"
   }
 }

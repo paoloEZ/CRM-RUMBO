@@ -1,0 +1,270 @@
+/* Estilos base de Rumbo. Los valores salen de tokens.css (no usar colores sueltos). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface-page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--brand);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --- Tipografía --- */
+.texto-titulo {
+  font-size: var(--text-title-size);
+  line-height: var(--text-title-line);
+  font-weight: var(--text-title-weight);
+  margin: 0;
+}
+.texto-subtitulo {
+  font-size: var(--text-subtitle-size);
+  line-height: var(--text-subtitle-line);
+  font-weight: var(--text-subtitle-weight);
+  margin: 0;
+}
+.texto-suave {
+  color: var(--ink-muted);
+}
+.texto-pequeno {
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-line);
+}
+
+/* --- Botones --- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--text-body-strong-weight);
+  cursor: pointer;
+}
+.boton:hover {
+  background: var(--surface-sunken);
+}
+.boton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.boton--primario {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.boton--primario:hover {
+  background: var(--brand);
+  filter: brightness(1.08);
+}
+.boton--fantasma {
+  border-color: transparent;
+  background: transparent;
+}
+.boton--ancho {
+  width: 100%;
+}
+
+/* --- Campos --- */
+.campo {
+  display: grid;
+  gap: var(--space-1);
+}
+.campo__etiqueta {
+  font-weight: var(--text-body-strong-weight);
+}
+.campo__control {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+}
+.campo__grupo {
+  position: relative;
+}
+.campo__grupo .campo__control {
+  padding-right: 88px;
+}
+.campo__accion {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  min-height: 30px;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small-size);
+}
+
+/* --- Avisos --- */
+.aviso {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+}
+.aviso--critico {
+  background: var(--critical-soft);
+  border-color: var(--critical);
+  color: var(--ink);
+}
+
+/* --- Tarjetas --- */
+.tarjeta {
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+}
+
+/* --- Estructura de la aplicación --- */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+.app__contenido {
+  overflow: auto;
+  padding: var(--space-8);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--line);
+}
+.barra__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: var(--text-subtitle-weight);
+  font-size: var(--text-subtitle-size);
+}
+.barra__navegacion {
+  display: flex;
+  gap: var(--space-1);
+  flex: 1;
+}
+.barra__enlace {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-weight: var(--text-body-strong-weight);
+}
+.barra__enlace:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.barra__enlace[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.barra__usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.barra__nombre {
+  display: grid;
+  text-align: right;
+  line-height: var(--text-small-line);
+}
+
+/* --- Pantalla de inicio de sesión (P01) --- */
+.login {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+.login__tarjeta {
+  width: min(400px, 100%);
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8);
+}
+.login__encabezado {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.login__formulario {
+  display: grid;
+  gap: var(--space-4);
+}
+.login__tema {
+  position: fixed;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+/* --- Pantallas simples --- */
+.pantalla-centrada {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+.en-construccion {
+  max-width: 640px;
+  display: grid;
+  gap: var(--space-3);
+}
+.chip {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  font-weight: var(--text-caption-weight);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}

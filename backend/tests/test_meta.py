@@ -110,6 +110,8 @@ def cliente(monkeypatch):
         }
     )
     monkeypatch.setattr(webhook, "obtener_config", lambda: config)
+    # Aquí solo se prueba la firma y el túnel; el guardado se prueba en test_recepcion.py
+    monkeypatch.setattr(webhook, "procesar", lambda sesion, lectura: {})
     with TestClient(app) as c:
         yield c
 

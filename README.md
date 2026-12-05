@@ -14,7 +14,7 @@ CRM propio para la Unidad de Marketing y Telemarketing de una universidad privad
 | [`infra/`](infra/README.md) | Docker Compose, PostgreSQL, Cloudflare Tunnel |
 | [`n8n/`](n8n/README.md) | Flujos exportados de n8n |
 
-Cómo se trabaja (ramas, mensajes de commit, revisión): [CONTRIBUTING.md](CONTRIBUTING.md).
+Cómo se trabaja (ramas, mensajes de commit, revisión): [CONTRIBUTING.md](CONTRIBUTING.md). Para retomar el trabajo (estado, pendientes y método, también para una IA): [AGENTS.md](AGENTS.md).
 
 ## Cómo levantarlo
 

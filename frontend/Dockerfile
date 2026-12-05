@@ -10,4 +10,5 @@ RUN npm install
 COPY . .
 
 EXPOSE 5173
-CMD ["npm", "run", "dev"]
+# npm install al arrancar: si cambia package.json, el volumen de node_modules se pone al día solo
+CMD ["sh", "-c", "npm install --no-audit --no-fund && npm run dev"]

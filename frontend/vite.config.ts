@@ -1,3 +1,4 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // En Docker, API_DESTINO apunta al contenedor del backend;
@@ -5,6 +6,7 @@ import { defineConfig } from "vite";
 const destino = process.env.API_DESTINO ?? "http://localhost:8000";
 
 export default defineConfig({
+  plugins: [react()],
   server: {
     port: 5173,
     strictPort: true,

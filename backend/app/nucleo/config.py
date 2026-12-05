@@ -26,6 +26,7 @@ class Config(BaseModel):
     secreto_sesion: SecretStr
     log_formato: Literal["json", "texto"] = "json"
     log_nivel: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    sesion_horas: int = Field(default=12, ge=1, le=72)
 
     gemini_api_key: SecretStr | None = None
     meta_app_secret: SecretStr | None = None
@@ -73,6 +74,7 @@ _VARIABLES = {
     "SECRETO_SESION": "secreto_sesion",
     "LOG_FORMATO": "log_formato",
     "LOG_NIVEL": "log_nivel",
+    "SESION_HORAS": "sesion_horas",
     "GEMINI_API_KEY": "gemini_api_key",
     "META_APP_SECRET": "meta_app_secret",
     "META_VERIFY_TOKEN": "meta_verify_token",

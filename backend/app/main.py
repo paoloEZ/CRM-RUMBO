@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.nucleo import salud
+from app.nucleo import autenticacion, salud
 from app.nucleo.bd import cerrar_motor
 from app.nucleo.config import Config, obtener_config
 from app.nucleo.logs import configurar_logs, id_solicitud_actual
@@ -54,6 +54,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     )
     aplicacion.add_exception_handler(Exception, error_interno)
     aplicacion.include_router(salud.router)
+    aplicacion.include_router(autenticacion.router)
     return aplicacion
 
 

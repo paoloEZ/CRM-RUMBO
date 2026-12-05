@@ -38,6 +38,8 @@ Cada módulo sigue el mismo patrón: `router.py` (endpoints), `servicio.py` (reg
 - **Base de datos** (`app/nucleo/bd.py`): SQLAlchemy 2 con sesiones síncronas, conectado como `crm_app` y en UTC. Un endpoint pide su sesión con `Depends(obtener_sesion)`.
 - **Salud** (`GET /salud`): versión, entorno, estado de la base y versión del esquema. Responde 503 si la base no contesta; Docker lo usa para marcar el contenedor como sano.
 - **Registros** (`app/nucleo/logs.py`): una línea JSON por evento (o texto legible en desarrollo, `LOG_FORMATO=texto`), con el identificador de la solicitud. Cada solicitud HTTP queda registrada con método, ruta sin la query, estado y duración; la respuesta lleva el encabezado `X-Request-ID`. Nunca se registran textos de mensajes, teléfonos ni nombres.
+- **Inicio de sesión** (`app/nucleo/autenticacion.py`): `POST /auth/ingresar`, `POST /auth/salir`, `GET /auth/yo`. La sesión va en una cookie HttpOnly firmada que vence a las 12 horas (`SESION_HORAS`) y se renueva sola mientras se usa. Contraseñas con Argon2id, de 10 caracteres como mínimo. Tras 5 intentos fallidos, el correo queda bloqueado 15 minutos. El mensaje de error es siempre el mismo, para no revelar qué correos existen. Ingresos, fallos, bloqueos y salidas quedan en la bitácora.
+- **Permisos**: un endpoint pide sesión con `Depends(usuario_actual)` o un rol con `Depends(requiere_rol("administradora", "admin_tecnico"))`. El usuario se vuelve a leer en cada solicitud: desactivarlo corta su sesión de inmediato.
 - **Errores**: un error no controlado responde 500 con un mensaje genérico y el `id_solicitud`, para buscarlo en los registros.
 - **Documentación de la API**: http://localhost:8000/docs (desactivada en producción).
 
@@ -74,6 +76,14 @@ El esquema de la base se maneja con **Alembic**. Las migraciones corren como `cr
   ```
 
   Se niega a correr si `ENTORNO=produccion`.
+
+## Usuarios de prueba
+
+```bash
+docker compose exec backend python scripts/crear_usuarios_prueba.py
+```
+
+Crea 8 operadores (`funcionario1@rumbo.test` a `funcionario8@rumbo.test`, con los nombres "Funcionario 1" a "Funcionario 8" del formato del informe diario), 2 administradoras (`administradora1@`, `administradora2@`) y un administrador técnico (`admin@rumbo.test`). Genera una contraseña al azar y la muestra una sola vez; con `--contrasena "..."` se elige. Al final asigna las parejas por sede. No corre en producción.
 
 ## Catálogos provisionales
 

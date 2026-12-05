@@ -1,7 +1,7 @@
 """Punto de entrada del backend de Rumbo.
 
 `aplicacion` es la app de FastAPI; `app` es la misma envuelta por el
-middleware de solicitudes, que queda por fuera de todo para que incluso los
+middleware de solicitudes y el filtro del túnel, que queda por fuera de todo para que incluso los
 errores 500 lleven su identificador de solicitud. Uvicorn sirve `app.main:app`.
 """
 
@@ -15,11 +15,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app import __version__
+from app.canales.meta import webhook as webhook_meta
 from app.nucleo import autenticacion, salud
 from app.nucleo.bd import cerrar_motor
 from app.nucleo.config import Config, obtener_config
 from app.nucleo.logs import configurar_logs, id_solicitud_actual
 from app.nucleo.solicitudes import MiddlewareSolicitudes
+from app.nucleo.tunel import MiddlewareTunel
 
 registro = logging.getLogger("rumbo")
 
@@ -55,8 +57,10 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.add_exception_handler(Exception, error_interno)
     aplicacion.include_router(salud.router)
     aplicacion.include_router(autenticacion.router)
+    aplicacion.include_router(webhook_meta.router)
     return aplicacion
 
 
 aplicacion = crear_aplicacion()
-app = MiddlewareSolicitudes(aplicacion)
+# Por fuera: identificador de solicitud; luego, el filtro del túnel (solo webhooks desde internet).
+app = MiddlewareSolicitudes(MiddlewareTunel(aplicacion))

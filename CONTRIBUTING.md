@@ -45,9 +45,13 @@ db: agregar marca sin_whatsapp a contacto
 
 El pie `Refs:` enlaza el commit con el backlog (T-xx) y con la especificación (HU-xx, RN-xx, RNF-xx). Un cambio que rompe algo existente lleva `!` después del tipo (`feat(api)!:`) y una línea `BREAKING CHANGE:` en el pie.
 
+## Backlog
+
+Las tareas se editan en `docs/05-backlog-demo/generar_backlog.py` (lista `T` y conjunto `HECHAS`) y se regeneran con `python docs/05-backlog-demo/generar_backlog.py`. El CSV y la tabla del backlog no se editan a mano.
+
 ## Antes de integrar a `main`
 
-- Las pruebas pasan (`pytest` en `backend/`, `npm test` en `frontend/`).
+- Las pruebas pasan (`pytest` en `backend/`; en `frontend/`, `npm run tipos` y `npm run build` hasta que haya pruebas, ver AGENTS.md §9).
 - Si cambia una regla, la especificación (`docs/01`) se actualiza en el mismo pull request.
 - Si cambia el esquema, va como migración nueva; `docs/02-modelo-de-datos/esquema_v1.sql` queda como referencia del diseño.
 - Nada de datos personales ni secretos (ver [README](README.md#reglas-del-repositorio)).
@@ -56,5 +60,5 @@ El pie `Refs:` enlaza el commit con el backlog (T-xx) y con la especificación (
 
 - Código, tablas y columnas en español sin tildes (`conversacion`, `fecha_inscripcion`); términos técnicos estándar en inglés cuando no tienen buena traducción (`webhook`, `payload`).
 - Fechas y horas en UTC en la base de datos; se muestran en `America/La_Paz`.
-- Python: formato y lint con Ruff. TypeScript: ESLint y Prettier. Se fijan en T-04 y T-06.
+- Python: formato y lint con Ruff. TypeScript: revisión de tipos con `tsc`; ESLint y Prettier están pendientes (AGENTS.md §9).
 - Archivos de texto con finales de línea LF (lo asegura `.gitattributes`, también en Windows).

@@ -8,11 +8,11 @@ API en **Python + FastAPI** sobre PostgreSQL 16. Recibe los webhooks de Meta, re
 backend/
 ├── app/
 │   ├── main.py              # crea la aplicación y monta los routers
-│   ├── nucleo/              # config.py, bd.py, logs.py, solicitudes.py (middleware), salud.py, texto.py; luego seguridad y horario hábil
-│   ├── canales/             # webhooks y envío: WhatsApp, Facebook, Instagram, TikTok
+│   ├── nucleo/              # config.py, bd.py, logs.py, solicitudes.py (middleware), salud.py, texto.py, telefonos.py, autenticacion.py
+│   ├── canales/             # webhooks y envío: meta/ (firma, webhook, lectura de eventos); luego Facebook, Instagram, TikTok
 │   ├── tiempo_real/         # WebSocket para bandeja y supervisión
 │   └── modulos/             # uno por módulo funcional (docs/01, sección 3)
-│       ├── bandeja/         # M1
+│       ├── bandeja/         # M1: recepcion.py (T-12)
 │       ├── asignacion/      # M2: rotación, cola, temporizadores
 │       ├── contactos/       # M3: contactos, leads, ficha
 │       ├── repositorio/     # M4: artículos y atajos
@@ -23,7 +23,7 @@ backend/
 │       ├── admin/           # M9: usuarios, líneas, catálogos, parámetros
 │       └── auditoria/       # M10
 ├── migraciones/             # Alembic: versions/ (migraciones) y sql/ (SQL congelado que ejecutan)
-├── scripts/                 # Tareas sueltas: recrear_base.py, cargar_catalogos.py
+├── scripts/                 # Tareas sueltas: recrear_base.py, cargar_catalogos.py, crear_usuarios_prueba.py, probar_meta.py, registrar_linea.py
 ├── semillas/                # Datos provisionales que se cargan por script (sin datos personales)
 ├── tests/
 ├── pyproject.toml
@@ -40,6 +40,7 @@ Cada módulo sigue el mismo patrón: `router.py` (endpoints), `servicio.py` (reg
 - **Registros** (`app/nucleo/logs.py`): una línea JSON por evento (o texto legible en desarrollo, `LOG_FORMATO=texto`), con el identificador de la solicitud. Cada solicitud HTTP queda registrada con método, ruta sin la query, estado y duración; la respuesta lleva el encabezado `X-Request-ID`. Nunca se registran textos de mensajes, teléfonos ni nombres.
 - **Inicio de sesión** (`app/nucleo/autenticacion.py`): `POST /auth/ingresar`, `POST /auth/salir`, `GET /auth/yo`. La sesión va en una cookie HttpOnly firmada que vence a las 12 horas (`SESION_HORAS`) y se renueva sola mientras se usa. Contraseñas con Argon2id, de 10 caracteres como mínimo. Tras 5 intentos fallidos, el correo queda bloqueado 15 minutos. El mensaje de error es siempre el mismo, para no revelar qué correos existen. Ingresos, fallos, bloqueos y salidas quedan en la bitácora.
 - **Permisos**: un endpoint pide sesión con `Depends(usuario_actual)` o un rol con `Depends(requiere_rol("administradora", "admin_tecnico"))`. El usuario se vuelve a leer en cada solicitud: desactivarlo corta su sesión de inmediato.
+- **Recepción de WhatsApp** (`app/canales/meta/` y `app/modulos/bandeja/recepcion.py`): `POST /webhooks/meta` verifica la firma, lee la notificación y guarda cada mensaje en su propia transacción. El contacto se reconoce por su BSUID o por el teléfono; una conversación abierta por contacto y línea; los mensajes repetidos se guardan una vez; las respuestas desde la app (coexistencia) quedan con autor `app`. El historial que Meta sincroniza y los estados de entrega no se guardan aquí. Las líneas se registran con `scripts/registrar_linea.py`. Pruebas con notificaciones de ejemplo en `tests/muestras_meta.py`.
 - **Errores**: un error no controlado responde 500 con un mensaje genérico y el `id_solicitud`, para buscarlo en los registros.
 - **Documentación de la API**: http://localhost:8000/docs (desactivada en producción).
 

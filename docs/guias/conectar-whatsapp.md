@@ -81,7 +81,23 @@ Meta avisa de cada mensaje llamando a una URL pública. El túnel de Cloudflare 
    webhook de Meta recibido objeto=whatsapp_business_account campos=['messages'] mensajes=1 estados=0
    ```
 
-   El registro solo muestra tipos y cantidades, nunca el texto ni el número. Guardar los mensajes en la base es la tarea T-12.
+   El registro solo muestra tipos y cantidades, nunca el texto ni el número.
+
+## 6. Guardar los mensajes en el CRM
+
+El CRM solo guarda los mensajes de las líneas que conoce. Registra el número de prueba como línea de una sede (usa el `META_WHATSAPP_PHONE_NUMBER_ID` del `.env`):
+
+```powershell
+docker compose exec backend python scripts/registrar_linea.py --sede Cochabamba --prueba
+```
+
+Vuelve a escribir desde tu celular. Ahora el registro del backend dice `entrante_guardado: 1` (y `conversaciones_nuevas: 1` la primera vez). Para ver lo guardado:
+
+```powershell
+docker compose exec db psql -U postgres -d crm -c "SELECT c.id, c.estado, m.direccion, m.tipo, m.texto FROM crm.conversacion c JOIN crm.mensaje m ON m.conversacion_id = c.id ORDER BY m.id DESC LIMIT 5"
+```
+
+Si dice `entrante_sin_linea`, el número no está registrado: revisa el paso anterior.
 
 Cuando no estés probando, apaga el túnel con `docker compose stop tunel`.
 
@@ -96,8 +112,9 @@ Cuando no estés probando, apaga el túnel con `docker compose stop tunel`.
 | Los mensajes dejaron de llegar | El túnel se reinició y cambió de URL. Mira la nueva con `docker compose logs tunel` y actualízala en Meta (paso 5.3). |
 | `webhook con firma inválida` en los registros | `META_APP_SECRET` no es el de esta app. |
 | `falta META_APP_SECRET` en los registros | Completa el `.env` y ejecuta `docker compose up -d backend`. |
+| `mensaje para una línea no registrada` en los registros | Registra la línea (paso 6). |
 
 ## Después
 
-- **T-12** guarda cada mensaje entrante: contacto, conversación y mensaje.
+- **Coexistencia (RN-19):** con los números reales de las sedes, suscríbete también a **smb_message_echoes**. Así el CRM guarda lo que se responde desde la app WhatsApp Business o WhatsApp Web, marcado como "respondido desde la app". El historial que Meta sincroniza al conectar el número no se importa.
 - **Antes de la demo (T-27)**, el token temporal se reemplaza por uno permanente de un usuario del sistema, y el túnel rápido por uno con nombre fijo.

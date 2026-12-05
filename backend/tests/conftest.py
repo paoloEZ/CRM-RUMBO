@@ -10,3 +10,31 @@ os.environ.setdefault("ENTORNO", "pruebas")
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://crm_app:x@localhost:5432/crm")
 os.environ.setdefault("SECRETO_SESION", "secreto-de-pruebas")
 os.environ.setdefault("LOG_FORMATO", "json")
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture
+def sesion():
+    """Sesión contra la base real dentro de una transacción que se deshace al final.
+
+    Los `commit()` del código se vuelven savepoints: nada queda en la base.
+    Si no hay base (fuera de Docker), la prueba se salta.
+    """
+    pytest.importorskip("sqlalchemy")
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    from app.nucleo.bd import obtener_motor
+
+    try:
+        conexion = obtener_motor().connect()
+    except OperationalError:
+        pytest.skip("no hay base de datos disponible")
+    transaccion = conexion.begin()
+    sesion = Session(bind=conexion, join_transaction_mode="create_savepoint")
+    yield sesion
+    sesion.close()
+    transaccion.rollback()
+    conexion.close()

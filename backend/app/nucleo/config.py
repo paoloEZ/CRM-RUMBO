@@ -33,6 +33,7 @@ class Config(BaseModel):
     meta_verify_token: SecretStr | None = None
     meta_whatsapp_token: SecretStr | None = None
     meta_whatsapp_phone_number_id: str | None = None
+    meta_api_version: str = Field(default="v25.0", pattern=r"^v\d+\.\d+$")
 
     @field_validator("zona_horaria")
     @classmethod
@@ -80,6 +81,7 @@ _VARIABLES = {
     "META_VERIFY_TOKEN": "meta_verify_token",
     "META_WHATSAPP_TOKEN": "meta_whatsapp_token",
     "META_WHATSAPP_PHONE_NUMBER_ID": "meta_whatsapp_phone_number_id",
+    "META_API_VERSION": "meta_api_version",
 }
 
 

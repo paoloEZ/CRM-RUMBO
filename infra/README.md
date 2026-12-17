@@ -11,6 +11,7 @@ Todo corre con **Docker Compose**. El archivo está en la raíz del repositorio 
 | `frontend` | se construye desde `frontend/` (Node 24, Vite 8.4) | http://localhost:5173 | Interfaz; reenvía `/api` y `/ws` al backend |
 | `n8n` | `docker.n8n.io/n8nio/n8n:3.4.3` | http://localhost:5678 | Automatizaciones |
 | `metabase` | `metabase/metabase:v0.64.1` | http://localhost:3000 | Tableros de reportes |
+| `tunel` (solo con `--profile tunel`) | `cloudflare/cloudflared:2026.12.0` | URL pública `*.trycloudflare.com` | Que Meta llegue a los webhooks; por el túnel solo pasan las rutas `/webhooks/` |
 
 Los puertos se publican solo en `127.0.0.1`: nadie en la red de la oficina puede entrar a tu entorno. Las versiones están fijadas a propósito; se actualizan cambiando la etiqueta y probando.
 
@@ -66,5 +67,5 @@ docker compose down                   # detener todo (los datos quedan en los vo
 
 ## Pendiente
 
-- Cloudflare Tunnel para recibir los webhooks de Meta: T-07 (túnel rápido) y T-27 (demo).
+- Túnel con nombre fijo para la demo, en lugar del túnel rápido de desarrollo: T-27. Guía del túnel rápido: [docs/guias/conectar-whatsapp.md](../docs/guias/conectar-whatsapp.md).
 - `compose.demo.yaml` con imágenes de producción (frontend estático, sin recarga): T-27.

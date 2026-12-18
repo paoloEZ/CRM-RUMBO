@@ -13,11 +13,11 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 | Concepto | Valor |
 |---|---|
 | En `main` al 18 de diciembre | 9 tareas (T-01 a T-09), 19,5 h de estimación histórica |
-| T-12 | En revisión, 2 h restantes presupuestadas para revisar, aprobar y validar el mensaje real. La implementación probada correspondía a 5 h en la estimación anterior |
+| T-12 | En revisión, con la prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
 | Frente A, comunicaciones y atención | 11 tareas, 35,5 h |
 | Frente B, datos y reportes | 5 tareas, 16 h |
 | Preparación y ensayos | T-27 y T-28, 5 h |
-| Total pendiente | **19 tareas, 58,5 h-persona** |
+| Pendiente al iniciar el plan | **19 tareas, 58,5 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. La brecha es de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
@@ -29,7 +29,7 @@ Las estimaciones incluyen implementación, pruebas y revisión por tarea para el
 
 ## 2. Backlog
 
-Las marcas indican integración en `main`. Las horas de las filas integradas conservan su estimación histórica. Las filas pendientes muestran el esfuerzo restante. La evidencia de T-12 está en [la nota de integración](../guias/aceptacion-t12-docker.md) y la [verificación real de Meta](../guias/validacion-t12-meta.md).
+Las marcas indican integración en `main`. Las horas de las filas integradas conservan su estimación histórica. Las filas pendientes muestran el esfuerzo presupuestado al inicio del plan. La evidencia de T-12 está en [la nota de integración](../guias/aceptacion-t12-docker.md) y la [verificación real de Meta](../guias/validacion-t12-meta.md).
 
 | ID | Épica | Tarea | Alcance en la demo | Historias y reglas | Horas | Depende de |
 |---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-06 ✅ | Fundaciones | Base del frontend | React + TypeScript + Vite, rutas, barra superior, variables CSS desde rumbo-tokens.json, pantalla de login | P01 | 3 | T-05 |
 | T-07 ✅ | Fundaciones | Conexión con Meta | App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare | HU-36 | 2 | T-04 |
 | T-09 ✅ | Datos | Normalización de teléfonos | RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06) | RN-30 | 2 | T-04 |
-| T-12 | WhatsApp | Recepción de mensajes | Trabajo restante: revisar e integrar la recepción, deduplicación y coexistencia, y validar la persistencia de un mensaje real de prueba | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
+| T-12 | WhatsApp | Recepción de mensajes | Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba. Pendiente de integrar en main | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
 | T-25 | Administración | Parámetros y usuarios | Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla | HU-34, HU-35 | 1,5 | T-05 |
 | T-34 | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
 | T-13 | WhatsApp | Envío de mensajes | Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
@@ -99,7 +99,7 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 | Fecha | Hito | Si no se cumple |
 |---|---|---|
-| Vie 18 | PR limpio de T-12, revisión de Paolo y prueba con remitente autorizado | Si falta revisión, mover el frente A. Si falta el remitente, registrar el pendiente y mantener la recepción real como condición para mostrar WhatsApp en vivo |
+| Vie 18 | PR limpio de T-12 y prueba con remitente autorizado aprobada. Revisión de Paolo pendiente | Si falta revisión, mover el frente A |
 | Lun 21 | Un mensaje llega a la bandeja, se asigna por sede, se responde y se cierra con motivo | Activar los recortes de alcance aprobados. Verificar la ruta mínima antes de ampliar el guion |
 | Mar 22 | Cruce de inscritos y ficha coherentes, entorno de demo y respaldo listos | Ensayar con datos ficticios y decidir si el archivo de inscritos se carga por script |
 | Mié 23 | **Congelamiento propuesto** después de las pruebas integrales, dos ensayos y la grabación del video disponible localmente | Congelar el candidato estable, corregir bloqueos puntuales y reducir el recorrido en vivo a pasos ensayados |
@@ -191,4 +191,4 @@ Si falla internet o Meta durante la demo, se muestra el video local para los pas
 | 0.2 | 2026-12-03 | Ajuste por los Excel reales (documento 06): T-09, T-10 y T-11 suben de horas; nuevas T-34 (alias) y T-35 (registrar gestión, deseable); T-26 usa los Excel reales; plan por día recalculado; colchón de 4 horas. |
 | 0.3 | 2026-12-03 | Empezar limpio (RN-47): T-10 importa solo personas e intereses, con etiqueta de origen, sin historiales (5 → 4 h). |
 | 0.4 | 2026-12-04 | T-01 y T-02 hechas; T-03 pasa al 4. Parejas por sede y desborde (T-15 +2 h, T-08 +0,5 h), respuestas desde la app (T-12 +1 h), informe diario en el formato de la unidad (T-23 +0,5 h, con la vista ya probada). Recortes 3 y 4 aplicados de antemano (T-21 −0,5 h, T-11 −1 h; candidatos por nombre parecido a T-32). Nueva T-36 (cierre de jornada, deseable). Plan por día recalculado; congelamiento el lunes 14; guion con reparto por sede e informe diario. |
-| 0.5 | 2026-12-18 | Demostración el 26 y congelamiento propuesto el 23. T-07 integrada. T-12 en revisión y aceptación real pendiente. Reestimación del esfuerzo, dependencias y capacidad en dos frentes. [Calendario anterior](https://github.com/paoloEZ/CRM-RUMBO/blob/d6a434e/docs/05-backlog-demo/backlog-y-guion.md) de la demo prevista para el 16. |
+| 0.5 | 2026-12-18 | Demostración el 26 y congelamiento propuesto el 23. T-07 integrada. T-12 en revisión. La aceptación real se completó tras publicar el PR #18. Reestimación del esfuerzo, dependencias y capacidad en dos frentes. [Calendario anterior](https://github.com/paoloEZ/CRM-RUMBO/blob/d6a434e/docs/05-backlog-demo/backlog-y-guion.md) de la demo prevista para el 16. |

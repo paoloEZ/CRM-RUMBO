@@ -1,8 +1,12 @@
 # T-12 · Validación de un mensaje real de prueba
 
-**Estado al 18 de diciembre de 2026: pendiente.** El especialista confirmó dos envíos de `hello_world` desde el número de prueba (panel de Meta y script del CRM), la verificación del callback, la suscripción `messages`, la asociación de la aplicación con la WABA y la recepción de un evento de ejemplo con firma válida. La [aceptación automatizada](aceptacion-t12-docker.md) comprobó la persistencia y la deduplicación con eventos ficticios. Falta comprobar la persistencia de un mensaje enviado desde un dispositivo autorizado de pruebas, en una base dedicada.
+**Estado al 18 de diciembre de 2026: aprobada.** El especialista confirmó dos envíos de `hello_world` desde el número de prueba (panel de Meta y script del CRM), la verificación del callback, la suscripción `messages`, la asociación de la aplicación con la WABA y la recepción de un evento de ejemplo con firma válida. La [aceptación automatizada](aceptacion-t12-docker.md) comprobó la persistencia y la deduplicación con eventos ficticios.
 
-## Preparación a cargo de Paolo
+## Resultado de la prueba real
+
+Paolo ejecutó la prueba el 18 de diciembre de 2026 sobre `becb91b`, en el proyecto Docker aislado del PR #18. El callback se verificó y el backend recibió, con firma válida, un mensaje de WhatsApp desde el remitente autorizado. Registró `entrante_guardado: 1` y `conversaciones_nuevas: 1`. La consulta agregada sobre PostgreSQL devolvió `0` antes de enviar el mensaje y `1` después. Se conserva únicamente este resultado agregado.
+
+## Repetir la prueba en un entorno aislado
 
 1. Usar un worktree de la rama en revisión y un dispositivo autorizado cuyo número y perfil estén aprobados para una prueba privada. Usar solo la aplicación, la WABA y la línea de prueba. El CRM guarda la identidad que Meta entrega, así que el volumen de esta prueba debe mantenerse local y separado, fuera de respaldos y artefactos que se compartan.
 2. En ese worktree, copiar `.env.example` a `.env.t12-meta` y configurar los cuatro valores de Meta en privado. Conservar el archivo fuera del control de versiones y elegir dos puertos locales libres. En el panel, confirmar en **Configuración básica → Paso 1. Probar** que el dispositivo está autorizado. En **Paso 2. Configuración de producción → Configurar webhooks**, comprobar el callback y el campo `messages`. El identificador del número se usa para registrar la línea. El de la WABA se usa para comprobar que la aplicación aparece en `GET /<WABA_ID>/subscribed_apps`. Ver [guía de conexión](conectar-whatsapp.md).

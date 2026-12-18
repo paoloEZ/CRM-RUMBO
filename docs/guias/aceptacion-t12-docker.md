@@ -16,7 +16,7 @@ La advertencia es de Starlette por el uso de `httpx` en `TestClient`. Se conserv
 
 Ruff registró 7 avisos de estilo preexistentes en las dos pruebas modificadas (`test_autenticacion.py` y `test_meta.py`). Los mismos archivos en `main` registraron 9 avisos. El formateador marcó líneas de `test_meta.py` que ya venían de T-07. La consulta agregada de la guía real se ejecutó sobre la base sintética y devolvió `0`, como se espera antes de enviar el mensaje.
 
-La [recepción real por Meta](validacion-t12-meta.md) es una comprobación aparte y sigue pendiente.
+La [validación con un mensaje real de Meta](validacion-t12-meta.md) se aprobó por separado.
 
 ## Repetir en Windows
 

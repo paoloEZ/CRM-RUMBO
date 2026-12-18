@@ -15,7 +15,7 @@ Documentos de diseño del CRM de la unidad de Marketing y Telemarketing. Se nume
 | 06 | [Datos de origen: análisis de los Excel y reglas de importación](06-datos-de-origen/analisis-y-reglas-de-importacion.md) | Borrador v0.2 | Hallazgos de los 5 Excel reales, mapeo de cada archivo, plantilla maestra y código de referencia para teléfonos |
 | Guía | [Conectar WhatsApp con el número de prueba de Meta](guias/conectar-whatsapp.md) | v1 | Paso a paso de T-07: app en Meta, `.env`, primer mensaje, túnel y webhook |
 | Guía | [Evidencia automatizada de T-12](guias/aceptacion-t12-docker.md) | Ejecutada | Suite aislada de Docker, pruebas de esquema y compilación web |
-| Guía | [Validación real de T-12](guias/validacion-t12-meta.md) | Pendiente | Prueba privada de persistencia con un remitente autorizado |
+| Guía | [Validación real de T-12](guias/validacion-t12-meta.md) | Aprobada | Prueba privada de persistencia con un remitente autorizado |
 
 ## Convenciones
 

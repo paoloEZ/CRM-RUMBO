@@ -2,7 +2,7 @@
 
 CRM propio para la Unidad de Marketing y Telemarketing de una universidad privada de Bolivia, con 8 sedes. Reúne en una sola bandeja las consultas que llegan por WhatsApp (unas 11 líneas), Facebook, Instagram y TikTok, las reparte entre los operadores y deja cada contacto con su ficha, su historial y su seguimiento hasta la inscripción. Reemplaza las bases en Excel y el CRM actual.
 
-> **Estado:** diseño completo, en camino a la demo de mediados de diciembre de 2026. El código empieza en este mismo repositorio.
+> **Estado:** desarrollo en curso. Demostración institucional el 26 de diciembre de 2026 y congelamiento propuesto el 23. Consultar el [backlog y guion](docs/05-backlog-demo/backlog-y-guion.md).
 
 ## Qué hay aquí
 

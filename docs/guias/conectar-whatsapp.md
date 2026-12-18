@@ -26,8 +26,8 @@ Abre `notepad .env` en `C:\Dev Projects\CRM-RUMBO` y completa estas cuatro líne
 
 | Variable | Dónde está en Meta |
 |---|---|
-| `META_WHATSAPP_TOKEN` | **WhatsApp → API Setup** (Configuración de la API) → **Generar token de acceso**. Es temporal: vence en 24 horas. |
-| `META_WHATSAPP_PHONE_NUMBER_ID` | En la misma pantalla, el **identificador del número de teléfono** (Phone number ID). Ojo: no es el ID de la cuenta de WhatsApp Business, que también aparece ahí. |
+| `META_WHATSAPP_TOKEN` | **Configuración básica → Paso 1. Probar** (también aparece como **WhatsApp → API Setup**) → **Generar token de acceso**. Es temporal: vence en 24 horas. |
+| `META_WHATSAPP_PHONE_NUMBER_ID` | **Identificador del número de teléfono** (Phone Number ID). El identificador de la cuenta de WhatsApp Business (WABA ID), que también aparece en el panel, se usa para las suscripciones de la cuenta. |
 | `META_APP_SECRET` | **Configuración de la app → Básica → Clave secreta de la app** → Mostrar. |
 | `META_VERIFY_TOKEN` | No viene de Meta: es una palabra que inventas, solo con letras y números (por ejemplo `rumboverifica2026`). La vas a escribir también en Meta en el paso 5. |
 
@@ -42,13 +42,16 @@ docker compose up -d backend
 El número de prueba solo puede escribir a números que registres:
 
 1. En **WhatsApp → API Setup**, en el campo **To** (Para), entra a **administrar la lista de números**.
-2. Agrega tu celular en formato internacional, por ejemplo `+591 71234567`.
+2. Agrega el celular de prueba autorizado en formato internacional.
 3. Te llega un código por WhatsApp: ingrésalo para confirmar.
 
 ## 4. Enviar el primer mensaje desde Rumbo
 
+Enviar primero `hello_world` desde el panel de Meta al destinatario autorizado. Una vez recibido, comprobar el mismo envío desde Rumbo:
+
 ```powershell
-docker compose exec backend python scripts/probar_meta.py +59171234567
+$rumboDestinatario = Read-Host 'Número autorizado de prueba, con prefijo internacional'
+docker compose exec backend python scripts/probar_meta.py $rumboDestinatario
 ```
 
 Con tu número, sin espacios. Debe decir **"Mensaje enviado"** y te llega a WhatsApp un "Hello World" del número de prueba. Si falla, el script explica el error (ver también la sección de problemas).
@@ -68,12 +71,12 @@ Meta avisa de cada mensaje llamando a una URL pública. El túnel de Cloudflare 
 
 2. (Opcional) Comprueba el filtro: abre `https://palabras-al-azar.trycloudflare.com/salud` en el navegador. Debe responder **No encontrado**: es lo correcto.
 
-3. En Meta, ve a **WhatsApp → Configuration** (Configuración) → **Webhook → Editar**:
+3. En Meta, ve a **Paso 2. Configuración de producción → Configurar webhooks** (también aparece como **WhatsApp → Configuration → Webhook → Editar**):
    - **URL de devolución de llamada:** `https://palabras-al-azar.trycloudflare.com/webhooks/meta`
    - **Token de verificación:** el mismo `META_VERIFY_TOKEN` de tu `.env`
    - **Verificar y guardar.** En `docker compose logs backend` aparece `webhook de Meta verificado`.
 
-4. En la misma pantalla, en **Campos del webhook**, suscríbete a **messages**.
+4. En **Campos del webhook**, suscríbete a **messages**. Comprueba también que la aplicación de prueba aparece en `GET /<WABA_ID>/subscribed_apps`. Si falta, el responsable de Meta registra la aplicación con `POST /<WABA_ID>/subscribed_apps` y vuelve a comprobar con `GET`.
 
 5. Responde desde tu celular al "Hello World". En los registros del backend debe aparecer:
 
@@ -91,11 +94,7 @@ El CRM solo guarda los mensajes de las líneas que conoce. Registra el número d
 docker compose exec backend python scripts/registrar_linea.py --sede Cochabamba --prueba
 ```
 
-Vuelve a escribir desde tu celular. Ahora el registro del backend dice `entrante_guardado: 1` (y `conversaciones_nuevas: 1` la primera vez). Para ver lo guardado:
-
-```powershell
-docker compose exec db psql -U postgres -d crm -c "SELECT c.id, c.estado, m.direccion, m.tipo, m.texto FROM crm.conversacion c JOIN crm.mensaje m ON m.conversacion_id = c.id ORDER BY m.id DESC LIMIT 5"
-```
+Para confirmar persistencia con un remitente autorizado, sigue la [validación privada de T-12](validacion-t12-meta.md). La guía usa una base separada y devuelve solo el conteo de mensajes guardados.
 
 Si dice `entrante_sin_linea`, el número no está registrado: revisa el paso anterior.
 

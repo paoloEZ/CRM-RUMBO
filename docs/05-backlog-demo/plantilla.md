@@ -1,8 +1,8 @@
 # 05 · Backlog de la demo y guion
 
-**CRM de Marketing y Telemarketing** · Versión 0.4 (borrador) · 4 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.5 (propuesta) · 18 de diciembre de 2026
 
-La demo del **miércoles 16 de diciembre** sigue entrando, pero sin margen: quedan **67,5 horas imprescindibles** para unas **68,6 horas** disponibles del 4 al 15 de diciembre. T-01 y T-02 están hechas; T-03 pasó del 3 al 4. Las parejas por sede (RN-80, RN-81), las respuestas desde la app (RN-19) y el informe diario en el formato de la unidad (HU-44) sumaron 4 horas. Para compensar se aplicaron de antemano dos recortes de la lista de la sección 4 (artículos sin versiones y cruce sin candidatos por nombre parecido), y el congelamiento de funciones pasa al lunes 14. Las tareas deseables (16,5 h) y la IA (5 h) entran solo si el plan va adelantado.
+La demostración institucional es el **sábado 26 de diciembre de 2026**. El congelamiento propuesto es el **miércoles 23**, al cierre de la jornada en Bolivia. El plan concentra la construcción, la aceptación y la grabación del respaldo entre el 18 y el 23. El 24 y el 25 quedan disponibles para una comprobación breve si hace falta.
 
 El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), para importarlo a GitHub Projects, Trello, Jira o una hoja de cálculo. Las historias (`HU-xx`) y reglas (`RN-xx`) están en la [especificación funcional](../01-especificacion-funcional/especificacion-funcional.md); las pantallas (`Pxx`), en el [documento 04](../04-experiencia/experiencia-y-pantallas.md).
 
@@ -12,22 +12,25 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 
 | Concepto | Valor |
 |---|---|
-| Periodo de construcción | 3 al 15 de diciembre de 2026 (13 días); quedan 12, del 4 al 15 |
-| Dedicación | 40 horas por semana, unas 5,7 horas por día en promedio |
-| Capacidad estimada | 74 horas en total; 68,6 horas del 4 al 15 |
-| Hecho | 4 horas (T-01 y T-02) |
-| Imprescindible pendiente | 67,5 horas (98% de lo que queda) |
-| Colchón | 1 hora, más los días 13 a 15 con menos carga |
-| Deseable | 16,5 horas, solo con el plan adelantado |
-| Opcional (IA) | 5 horas, solo con el plan adelantado y las deseables hechas |
+| En `main` al 18 de diciembre | 10 tareas (T-01 a T-09 y T-12). Las primeras nueve sumaban 19,5 h en la estimación histórica |
+| T-12 | Integrada por el PR #18 y con prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
+| Frente A, comunicaciones y atención | 11 tareas, 35,5 h |
+| Frente B, datos y reportes | 5 tareas, 16 h |
+| Preparación y ensayos | T-27 y T-28, 5 h |
+| Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
+| Pendiente tras T-12 | **18 tareas, 56,5 h-persona** |
+| Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. La brecha es de 22,5–24,5 h |
+| Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
+| Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
+| Fuera del calendario | 7 deseables (16,5 h) y la tarea de IA (5 h) |
 
-**Supuestos:** las estimaciones son para la versión de demo de cada función (columna "Alcance en la demo"), no para la versión del piloto. La normalización de teléfonos parte del código de referencia y las pruebas del documento 06. Las versiones exactas de las imágenes de Docker y las librerías se fijan en T-02.
+Las estimaciones incluyen implementación, pruebas y revisión por tarea para el alcance de demo. El plan supone que Paolo revisa la primera entrega a tiempo para iniciar el desarrollo el 18 y que hay dos personas técnicas disponibles. Con dos personas de 6 h y sin el fin de semana quedan 48 h-persona: el alcance completo no cabe. Con una sola persona, hay que acordar un guion reducido o revisar el alcance y la fecha del congelamiento.
 
 ---
 
 ## 2. Backlog
 
-Ordenado por prioridad. Dentro de cada grupo, en el orden en que conviene construir.
+Las marcas indican integración en `main`. Las horas de las filas integradas conservan su estimación histórica. Las filas pendientes muestran el esfuerzo presupuestado al inicio del plan. La evidencia de T-12 está en [la nota de integración](../guias/aceptacion-t12-docker.md) y la [verificación real de Meta](../guias/validacion-t12-meta.md).
 
 {{TABLA}}
 
@@ -37,30 +40,40 @@ Ordenado por prioridad. Dentro de cada grupo, en el orden en que conviene constr
 
 {{DIAS}}
 
+El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar antes y las horas son la suma de su esfuerzo, por lo que una fila puede exceder la capacidad de un día. Para repartir el pico del 22, preparar T-27 entre el 18 y el 21 y adelantar las pruebas de cruce de T-11 con datos ficticios mientras termina T-20.
+
+### Dependencias y trabajo en paralelo
+
+- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-12 quedan 33 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
+- **Frente A:** T-25 habilita el ajuste del desborde para T-15. T-13 y T-15 pueden avanzar en paralelo tras T-12, coordinando cómo se registran la primera respuesta y los cambios de estado. T-16 y T-17 parten del motor de asignación. T-18 reúne envío, asignación y actualizaciones. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y compartirá con T-15 el contrato de disponibilidad. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
+- **Frente B:** conviene preparar T-34 y los contratos, muestras ficticias y casos de T-10 en paralelo con la revisión de T-12. Tras aprobar esta primera entrega, usar una rama y un worktree propios desde `main`, con archivos de importación, catálogos y pruebas propios. Si hace falta cambiar el esquema, agregar una migración nueva. T-10 requiere T-34 y RN-30. T-11 puede preparar lector y casos de coincidencia en paralelo, pero su aceptación necesita T-10 y las etapas de T-20. T-23 puede preparar vistas y permisos de Metabase mientras llega T-11 y se verifican los eventos de atención del frente A. T-26 se cierra al comprobar los dos flujos de importación.
+- **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
+
 ### Hitos de control
 
 | Fecha | Hito | Si no se cumple |
 |---|---|---|
-| Domingo 6 | Un mensaje enviado al número de prueba aparece en la base y se responde desde el backend | Es el riesgo técnico principal (Meta y túnel): se resuelve antes de seguir, aunque se atrase lo demás |
-| Jueves 10 | La bandeja funciona de punta a punta: llega un mensaje, se asigna a la pareja de su sede, se responde, se cierra | Se aplica el orden de recorte (sección 4) |
-| Lunes 14 | **Congelamiento de funciones:** todo lo imprescindible integrado | Desde aquí solo se corrigen errores |
-| Martes 15 | Dos ensayos completos sin fallas y video de respaldo grabado | Se presenta con el video y se muestra en vivo solo lo estable |
+| Vie 18 | T-12 integrada por el PR #18 y prueba con remitente autorizado aprobada | Hito cumplido |
+| Lun 21 | Un mensaje llega a la bandeja, se asigna por sede, se responde y se cierra con motivo | Activar los recortes de alcance aprobados. Verificar la ruta mínima antes de ampliar el guion |
+| Mar 22 | Cruce de inscritos y ficha coherentes, entorno de demo y respaldo listos | Ensayar con datos ficticios y decidir si el archivo de inscritos se carga por script |
+| Mié 23 | **Congelamiento propuesto** después de las pruebas integrales, dos ensayos y la grabación del video disponible localmente | Congelar el candidato estable, corregir bloqueos puntuales y reducir el recorrido en vivo a pasos ensayados |
+| Jue 24 y vie 25 | Ventana breve de comprobación del túnel, credenciales y video, si hace falta | Usar el candidato y el material preparados el 23 |
+| Sáb 26 | Demostración institucional | Mostrar el respaldo o los pasos locales ensayados si falla Meta o internet |
 
 ---
 
 ## 4. Orden de recorte
 
-Si un hito se atrasa, se recorta en este orden, de lo que menos afecta la demo a lo que más:
+Siguen vigentes los recortes del 4 de diciembre para T-21 (versiones de artículos) y T-11 (candidatos por nombre parecido en T-32). Las tareas deseables y la IA quedan fuera del calendario. Si un hito se atrasa, aplicar con Paolo el orden de recorte ya acordado:
 
-Ya aplicados el 4 de diciembre: T-21 sin versiones de artículos y T-11 sin candidatos por nombre parecido (pasan a T-32, deseable).
+1. T-34: catálogo exacto y alias cargados por script. Diferir la búsqueda por parecido (≈0,75 h de ahorro).
+2. T-23: conservar informe diario, consolidado y descarga en Excel. Diferir los tableros de embudo y perfil (≈1 h).
+3. T-17: actualizar la bandeja por consulta cada 3 segundos (≈1 h).
+4. T-11: cargar el Excel de inscritos por script y conservar los mismos criterios de cruce y resultados (≈1,5 h).
 
-1. Todas las tareas deseables y la IA.
-2. T-34 sin búsqueda por parecido: los alias de carreras y sedes de los Excel de ejemplo se cargan por script.
-3. T-23 solo con el informe diario y el consolidado; el tablero de embudo y perfil pasa a la etapa de iteración.
-4. T-17 sin WebSocket: la bandeja consulta cada 3 segundos.
-5. T-11 con el informe de inscritos cargado por script en lugar del asistente de importación.
+Los cuatro recortes ahorran unas **4,25 h**, insuficientes para cubrir la brecha de una sola persona. Si sigue faltando capacidad, el guion reducido se acuerda antes del 21. Se preservan los permisos, la ventana de 24 h, la deduplicación, el tope de asignación y los criterios de inscripción.
 
-No se recortan, porque son el corazón de lo que se quiere demostrar: la recepción de mensajes, la asignación por sede con tope, la bandeja, el cruce con inscritos y el informe diario.
+**Alcance mínimo:** importar contactos desde un Excel ficticio, verificar un mensaje entrante de prueba y responder desde la bandeja, demostrar asignación por sede y tope, completar la ficha mínima, cruzar inscritos y exportar el informe diario con su consolidado. El escenario de reserva conserva recepción simulada identificada como tal si todavía falta aceptación de Meta o falla el acceso en vivo. Los pasos extendidos se muestran solo después de ensayarlos.
 
 ---
 
@@ -85,30 +98,30 @@ Una tarea está terminada cuando:
 | # | Momento | Qué se muestra | Problema de hoy que resuelve | Min |
 |---|---|---|---|---|
 | 1 | Contexto | Los cinco problemas del diagnóstico, en una frase cada uno | — | 1 |
-| 2 | Una sola base, en limpio | Se importan dos de los Excel reales, cada uno con su formato (el del colegio con celulares de Brasil). El sistema reconoce los encabezados, aprende cómo se escribe cada carrera y muestra cuántos contactos únicos quedaron, cuáles no tienen WhatsApp y qué teléfonos no sirven. Los historiales se quedan en los archivos | Excel duplicados y sin formato común | 3 |
+| 2 | Una sola base, en limpio | Se importan Excel ficticios con formatos representativos, incluido un formato de colegio con teléfonos ficticios de Brasil. Se revisan encabezados, alias, contactos únicos, marca sin WhatsApp y teléfonos rechazados. Los historiales se quedan en los archivos | Excel duplicados y sin formato común | 3 |
 | 3 | Reparto por sede, sin choques | Los dos celulares escriben a la línea de una sede: las conversaciones van a la pareja de esa sede. Un operador de otra sede intenta "Tomar" un chat ajeno y la interfaz le explica por qué no puede. Una administradora activa el desborde y, con la pareja ocupada, el siguiente mensaje pasa a otro operador | Varios operadores atienden el mismo chat; sedes sin responsable | 3 |
 | 4 | Respuesta con el repositorio | El operador escribe `/medicina-gyr` y envía la ficha oficial con su imagen; el lead pasa a "Informado". Se completa la ficha y, si es menor, se registra al tutor | Cada operador responde con sus propias notas | 3 |
 | 5 | Nada queda olvidado | Una conversación se deja sin responder: al minuto vuelve sola a la cola y se reasigna | Chats que nadie atiende | 2 |
 | 6 | Derivación | Se deriva a Plataforma; el sistema arma el mensaje con los datos completos | Derivaciones sin seguimiento | 2 |
 | 7 | Cruce con inscritos | Se importa el Excel de inscritos: los leads pasan a "Inscrito" solos y se ven los casos dudosos | El cruce manual contra los Excel de Plataforma | 3 |
 | 8 | Reportes | El informe diario de la jornada de la demo, ya calculado en el formato de la unidad (por funcionario y por sede), su consolidado y la descarga en Excel. Después, embudo por sede y carrera y perfil por sexo y edad, filtrando en vivo | Horas llenando y consolidando planillas a mano | 3 |
-| 9 | Próximos pasos | IA como copiloto, cierre de jornada (HU-45), comentarios de las páginas (HU-43), piloto en marzo y qué se necesita: verificación del negocio en Meta, conexión de los números en coexistencia y autorización formal de datos | — | 1 |
+| 9 | Próximos pasos | Preparación del piloto: verificación del negocio en Meta, conexión de las líneas en coexistencia y autorización formal de datos | — | 1 |
 
-### Preparación (lunes 14 y martes 15)
+### Preparación y ensayos (hasta el miércoles 23)
 
-- [ ] Registrar los dos celulares como destinatarios del número de prueba de Meta.
+- [ ] Confirmar al menos un remitente autorizado de pruebas. Registrar un segundo dispositivo si está disponible para el escenario de rotación.
 - [ ] Cargar los datos de ejemplo y respaldar la base para restaurarla entre ensayos.
 - [ ] Bajar `asignacion.primera_respuesta_min` a 1 (y devolverlo a 10 después).
 - [ ] Publicar al menos tres artículos con atajo: una ficha de carrera, una promoción vigente y una sede.
 - [ ] Preparar el Excel de inscritos de ejemplo (con el formato real de Plataforma) con un caso por teléfono, uno por nombre y fecha de nacimiento, y uno dudoso.
 - [ ] Cargar las parejas por sede y dejar el desborde apagado (se activa en vivo en el momento 3).
-- [ ] Dejar abiertos el informe diario del día y el tablero de embudo y perfil con los filtros de la historia.
+- [ ] Dejar abiertos el informe diario y su consolidado. Preparar el tablero de embudo y perfil si se mantiene en el guion.
 - [ ] Verificar el túnel con URL fija y que el webhook de Meta apunte a ella.
 - [ ] Grabar el video de respaldo del recorrido completo.
 
 ### Plan B
 
-Si falla internet o Meta durante la demo, se muestra el video de respaldo para los pasos 3 a 6 y se sigue en vivo con los pasos 2, 7 y 8, que no dependen de WhatsApp.
+Si falla internet o Meta durante la demo, se muestra el video local para los pasos 3 a 6 y se sigue en vivo con los pasos 2, 7 y 8. Si la recepción real quedó pendiente el 23, rotular como simulada la parte grabada que use eventos sintéticos y explicar qué validación se obtuvo.
 
 ---
 
@@ -116,11 +129,11 @@ Si falla internet o Meta durante la demo, se muestra el video de respaldo para l
 
 | Riesgo | Señal temprana | Respuesta |
 |---|---|---|
-| La configuración de Meta (app, número de prueba, webhook) lleva más de lo previsto | El domingo 6 todavía no llega un mensaje | Es la prioridad hasta resolverla; se usa el túnel rápido aunque cambie de URL |
-| La bandeja (T-18 y T-33) se extiende | El miércoles 9 sin recorrido completo | Orden de recorte; la bandeja no se recorta |
-| La importación flexible (T-10, T-34) lleva más de lo previsto | El viernes 11 sin poder importar el Excel del colegio | Recorte 2: alias por script; plantilla de columnas fija para la demo y el resto en la etapa de iteración |
-| Cansancio por trabajar después del turno | Días con menos de 4 horas efectivas | El colchón del lunes 14 absorbe hasta dos días flojos; si se agota, se recorta |
-| Problemas con pgvector o la IA | — | La IA es opcional: no afecta la demo |
+| Meta, túnel o remitente | Evento firmado de ejemplo sin persistencia de un mensaje real, token vencido o callback caído | Ejecutar la comprobación autorizada cuanto antes. T-27 verifica URL fija y respaldo |
+| Disponibilidad o demora de revisión | Primera entrega pendiente el 18 o dos personas sin disponibilidad el 19 y 20 | Recalcular la capacidad ese día y confirmar el guion que se puede ensayar |
+| Integración de bandeja y asignación | El 21 faltan envío, permisos de acceso, cola o cierre | Cerrar primero el recorrido básico. Usar el recorte de T-17 si los eventos retrasan la bandeja |
+| Cruce e informe | El 22 falta un resultado de T-11 que pueda conciliarse con el archivo y la ficha | Adelantar las pruebas con muestras, aplicar los recortes acordados y reconciliar el consolidado con el informe diario |
+| Ensayo y entorno | El 23 no hay dos ensayos completos o respaldo utilizable | Congelar la versión estable y grabar antes de cerrar el día los segmentos comprobados |
 
 ---
 
@@ -132,3 +145,4 @@ Si falla internet o Meta durante la demo, se muestra el video de respaldo para l
 | 0.2 | 2026-12-03 | Ajuste por los Excel reales (documento 06): T-09, T-10 y T-11 suben de horas; nuevas T-34 (alias) y T-35 (registrar gestión, deseable); T-26 usa los Excel reales; plan por día recalculado; colchón de 4 horas. |
 | 0.3 | 2026-12-03 | Empezar limpio (RN-47): T-10 importa solo personas e intereses, con etiqueta de origen, sin historiales (5 → 4 h). |
 | 0.4 | 2026-12-04 | T-01 y T-02 hechas; T-03 pasa al 4. Parejas por sede y desborde (T-15 +2 h, T-08 +0,5 h), respuestas desde la app (T-12 +1 h), informe diario en el formato de la unidad (T-23 +0,5 h, con la vista ya probada). Recortes 3 y 4 aplicados de antemano (T-21 −0,5 h, T-11 −1 h; candidatos por nombre parecido a T-32). Nueva T-36 (cierre de jornada, deseable). Plan por día recalculado; congelamiento el lunes 14; guion con reparto por sede e informe diario. |
+| 0.5 | 2026-12-18 | Demostración el 26 y congelamiento propuesto el 23. T-07 integrada. T-12 en revisión. La aceptación real se completó tras publicar el PR #18. Reestimación del esfuerzo, dependencias y capacidad en dos frentes. [Calendario anterior](https://github.com/paoloEZ/CRM-RUMBO/blob/d6a434e/docs/05-backlog-demo/backlog-y-guion.md) de la demo prevista para el 16. |

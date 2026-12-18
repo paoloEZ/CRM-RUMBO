@@ -2,7 +2,7 @@
 
 Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Claude, ChatGPT, Gemini u otra) o una persona. Explica **qué es Rumbo, dónde estamos, qué falta, cómo trabajamos y qué hay que mejorar**. Léelo completo antes de tocar código.
 
-> Última actualización: 2026-12-05. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
+> Última actualización: 2026-12-18. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
 
 ---
 
@@ -11,7 +11,7 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 - CRM para la unidad de Marketing y Telemarketing de **una universidad privada de Bolivia con 8 sedes**. El nombre de la universidad **no** va en el repositorio.
 - Atiende los WhatsApp de las sedes (y luego Messenger e Instagram) desde una bandeja compartida. Asigna las conversaciones por sede, lleva la ficha del prospecto y su etapa (lead), importa los Excel de contactos e inscritos, deriva a Plataforma y calcula el informe diario de telemarketing.
 - **Desarrollador único:** Paolo. La IA escribe código, pruebas y documentación. Paolo prueba en su PC (Windows + Docker Desktop) y decide.
-- **Hito:** demo el **miércoles 16 de diciembre de 2026**. El plan por día está en `docs/05-backlog-demo/backlog-y-guion.md`; el congelamiento es el lunes 14.
+- **Hito:** demostración institucional el **sábado 26 de diciembre de 2026**. El congelamiento propuesto es el miércoles 23. El plan está en `docs/05-backlog-demo/backlog-y-guion.md`.
 - Todo se escribe en **español** (código, tablas, commits, documentación y conversación con Paolo).
 
 ## 2. Reglas que no se negocian
@@ -35,39 +35,36 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-04 | FastAPI: configuración, sesión de base, `/salud`, logs JSON con id de solicitud, pytest, versiones fijas (`requirements.lock`) |
 | T-05 | Inicio de sesión (cookie firmada, Argon2id, bloqueo tras 5 intentos), roles, bitácora, `scripts/crear_usuarios_prueba.py` |
 | T-06 | React 19 + TypeScript + Vite 8: login, navegación por rol, barra superior, tema claro/oscuro, tokens CSS |
+| T-07 | Conexión con Meta, webhook firmado y túnel filtrado. Integrada en `97b2cac` por el PR #14 |
 | T-08 | Catálogos provisionales: 8 sedes, carreras, periodo 1/2027, parejas por sede (`scripts/cargar_catalogos.py`) |
 | T-09 | Normalización de teléfonos RN-30 (`backend/app/nucleo/telefonos.py`, 34 pruebas) |
+| T-12 | Recepción, persistencia, deduplicación y ecos de WhatsApp. Integrada por el PR #18, que reemplaza al #16 |
 
-### En revisión (PR abiertos)
+### Evidencia de T-12
 
-| PR | Tarea | Qué falta para integrarlo |
-|---|---|---|
-| #14 `t-07-conexion-meta` | T-07 Conexión con Meta | Paolo sigue `docs/guias/conectar-whatsapp.md` (app de Meta, `.env`, hello_world, túnel, webhook) y corre `docker compose exec backend pytest`. |
-| #16 `t-12-recepcion` | T-12 Recepción de mensajes | Va **encima de #14** (su base es `t-07-conexion-meta`). Correr pytest en Docker. Al integrar #14, cambiar la base de #16 a `main` (en GitHub: botón **Edit** junto al título del PR) y luego integrarlo. |
+Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md) y [resultado de la prueba real con un remitente autorizado](docs/guias/validacion-t12-meta.md).
 
-Para probar los dos juntos: `git fetch && git switch t-12-recepcion && docker compose up -d --build backend && docker compose exec backend pytest`.
-
-### Siguiente (en orden)
+### Próximas tareas técnicas
 
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
-| T-13 Envío de mensajes | 2,5 | `POST /{phone_number_id}/messages` de la Graph API (versión en `META_API_VERSION`). Texto e imagen. Guardar el `wamid` en `mensaje.externo_id`. Actualizar `estado_entrega` con los `statuses` del webhook (hoy `app/canales/meta/eventos.py` solo los cuenta). Rechazar el envío libre si `conversacion.ultimo_entrante_en` tiene más de 24 h (RN-16). Las personas con username pueden no tener teléfono: revisar en la documentación de Meta cómo enviar usando el BSUID. Al responder un operador: primera respuesta y RN-13 (ver `guardar_eco` como referencia). |
+| T-13 Envío de mensajes | 4 | `POST /{phone_number_id}/messages` de la Graph API (versión en `META_API_VERSION`). Texto e imagen. Guardar el `wamid` en `mensaje.externo_id`. Actualizar `estado_entrega` con los `statuses` del webhook (hoy `app/canales/meta/eventos.py` solo los cuenta). Rechazar el envío libre si `conversacion.ultimo_entrante_en` tiene más de 24 h (RN-16). Las personas con username pueden no tener teléfono: revisar en la documentación de Meta cómo enviar usando el BSUID. Al responder un operador: primera respuesta y RN-13 (ver `guardar_eco` como referencia). |
 | T-17 Tiempo real | 2 | WebSocket (`/ws`, el proxy de Vite ya lo reenvía) para mensajes nuevos y asignaciones. `procesar()` en `recepcion.py` devuelve qué se guardó: es el punto para avisar. |
-| T-25 Parámetros y usuarios | 1 | Los usuarios ya se crean por script (T-05). Falta un script para cambiar parámetros, incluido el **desborde (arranca apagado)**. |
-| T-15 Motor de asignación | 6 | RN-01 a RN-04, RN-07, RN-80, RN-81. Equipo de la sede primero (pareja en `usuario_sede`), rotación con tope, cola por sede, continuidad y desborde según parámetro. Historial en `conversacion_asignacion`. Incluir una prueba de dos asignaciones simultáneas (`FOR UPDATE SKIP LOCKED` o candados). Engancharlo cuando `guardar_entrante` abre una conversación nueva. |
+| T-25 Parámetros y usuarios | 1,5 | Los usuarios ya se crean por script (T-05). Falta un script para cambiar parámetros, incluido el **desborde (arranca apagado)**. |
+| T-15 Motor de asignación | 7 | RN-01 a RN-04, RN-07, RN-80, RN-81. Equipo de la sede primero (pareja en `usuario_sede`), rotación con tope, cola por sede, continuidad y desborde según parámetro. Historial en `conversacion_asignacion`. Incluir una prueba de dos asignaciones simultáneas (`FOR UPDATE SKIP LOCKED` o candados). Engancharlo cuando `guardar_entrante` abre una conversación nueva. |
 | T-16, T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
-Horas imprescindibles: 71,5. Hechas: 17,5, más 7 en revisión (T-07 y T-12).
+El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-12, quedan 56,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
 
 ## 4. Dónde está cada cosa
 
 | Necesitas… | Mira |
 |---|---|
-| Qué debe hacer el sistema (historias HU-xx, reglas RN-xx, no funcionales RNF-xx) | `docs/01-especificacion-funcional/especificacion-funcional.md` (v0.7) |
+| Qué debe hacer el sistema (historias HU-xx, reglas RN-xx, no funcionales RNF-xx) | `docs/01-especificacion-funcional/especificacion-funcional.md` (v0.8) |
 | Tablas, columnas y por qué | `docs/02-modelo-de-datos/` (modelo v0.7, esquema v1.6, diccionario, pruebas SQL) |
 | IA conversacional (Gemini, RAG) | `docs/03-diseno-ia/diseno-ia.md` (v0.4) |
 | Pantallas (P01…P14), wireframes y sistema de diseño | `docs/04-experiencia/` (v0.3, `rumbo-tokens.json`) |
-| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.4) |
+| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.5) |
 | Excel reales analizados y reglas de importación | `docs/06-datos-de-origen/` (los Excel reales **no** están en el repo) |
 | Conectar WhatsApp paso a paso | `docs/guias/conectar-whatsapp.md` |
 | Cómo levantar el backend, scripts, dependencias | `backend/README.md` |
@@ -93,7 +90,7 @@ frontend/src/                  # app/ (rutas, sesión, tema), api/, componentes/
 Es el método que se usó desde T-01. Funciona bien; mantenlo.
 
 1. **Leer** la fila de la tarea en `docs/05-backlog-demo/backlog-y-guion.md` y las HU/RN que cita en la especificación. Si una regla es ambigua o contradice otra, **preguntar a Paolo antes de construir**.
-2. **Rama** desde `main` actualizado: `t-13-envio`, `fix/<tema>`, `docs/<tema>`. Si la tarea depende de un PR sin integrar, la rama sale de ese PR y el nuevo PR usa esa rama como base (como #16 sobre #14).
+2. **Rama** desde `main` actualizado: `t-13-envio`, `fix/<tema>`, `docs/<tema>`. Si conviene avanzar sobre una dependencia en revisión, conservar esa relación explícita. Tras un squash de la dependencia, preparar la rama desde `main` y aplicar solo los commits propios de la tarea antes de volver a probar.
 3. **Implementar con pruebas.** Cada regla de negocio lleva su prueba. Las pruebas con base de datos usan el fixture `sesion` de `backend/tests/conftest.py`, que deshace todo al terminar.
 4. **Documentar en el mismo PR:**
    - si cambia una regla, la especificación (con su historial de versiones al final);

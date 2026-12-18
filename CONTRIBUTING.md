@@ -6,7 +6,7 @@
 - Cada tarea del backlog va en su propia rama corta, nombrada con su ID: `t-09-normalizacion-telefonos`, `t-18-bandeja`.
 - Arreglos sueltos que no son una tarea: `fix/<tema>`; documentación: `docs/<tema>`.
 - La rama se integra a `main` con un pull request y **squash merge** (un commit por tarea). Después se borra.
-- Versiones: etiquetas anotadas, por ejemplo `demo-2026-12-16`, `piloto-0.1`.
+- Versiones: etiquetas anotadas, por ejemplo `demo-2026-12-26`, `piloto-0.1`.
 
 ## Mensajes de commit
 

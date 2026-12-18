@@ -1,6 +1,6 @@
 # 01 · Especificación funcional
 
-**CRM de Marketing y Telemarketing** · Versión 0.7 (borrador) · 3 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.8 (borrador) · 18 de diciembre de 2026
 
 Este documento define **qué hace el sistema**: quién lo usa, qué puede hacer cada rol, qué reglas se aplican de forma automática y cómo se comprueba que cada función está terminada. No define tecnología ni pantallas. La tecnología está en la visión y la arquitectura, y las pantallas estarán en el documento 04.
 
@@ -590,7 +590,9 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 
 ---
 
-## 9. Alcance de la demo (16 de diciembre)
+## 9. Alcance de la demo (26 de diciembre de 2026)
+
+Ver el [plan vigente de la demo](../05-backlog-demo/backlog-y-guion.md) para el camino crítico, el guion mínimo y los recortes de presentación.
 
 **Entran:** HU-01 a HU-08, HU-10 a HU-13, HU-15 a HU-17, HU-20, HU-21, HU-27, HU-29, HU-30, HU-32, HU-34 a HU-37, HU-41, HU-44.
 
@@ -604,7 +606,6 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 6. El informe diario de la jornada aparece calculado en el formato de la unidad, por funcionario y por sede; el tablero muestra el embudo y el perfil del prospecto.
 7. Una conversación sin respuesta del operador se reasigna sola a los 10 minutos.
 
-**Opcional si sobra tiempo:** HU-24 (extracción de la ficha con IA, solo con datos de prueba).
 
 ---
 
@@ -636,3 +637,4 @@ Etapas activas: `nuevo`, `calificado`, `informado`, `en_seguimiento`, `derivado`
 | 0.5 | 2026-12-03 | Decisión de empezar limpio: nueva RN-47; RN-40 importa solo datos de la persona y su interés, con etiqueta de origen y marca de "sin WhatsApp"; las gestiones no se importan (RN-45, HU-29, HU-40); RN-34 advierte que los contactos de los Excel no traen consentimiento. |
 | 0.6 | 2026-12-03 | Nueva organización del equipo de telemarketing: 8 sedes y 8 operadores en parejas por sede. Nuevas RN-80 (equipos por sede) y RN-81 (desborde, que activa o desactiva una administradora); RN-03, RN-06 y RN-07 ajustadas. Nueva RN-19 (respuestas desde la app en coexistencia). Nuevas HU-41 (Demo), HU-42 (MVP) y HU-43 (Futuro). Horario de 07:45 a 22:00 y turnos de fin de semana. |
 | 0.7 | 2026-12-04 | Informe diario de telemarketing en el formato de la unidad: HU-44 (Demo), HU-45 (MVP), RN-82 (cómo se calcula cada columna), RN-83 (propósito de lo enviado e intención de inscripción) y RN-84 (cierre de jornada). HU-32 y HU-40 ajustadas. El desborde arranca apagado. |
+| 0.8 | 2026-12-18 | La demo prevista para el 16 pasa al 26 de diciembre. El backlog conserva el alcance mínimo y los recortes propuestos. HU-24 queda fuera del calendario de la demo. |

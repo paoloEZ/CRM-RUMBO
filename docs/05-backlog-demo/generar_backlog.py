@@ -18,7 +18,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 
-HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-08", "T-09"}
+HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-12"}
 
 # (id, épica, título, alcance para la demo, HU/RN, horas, prioridad, depende de, día)
 T = [
@@ -31,25 +31,25 @@ T = [
 ("T-06","Fundaciones","Base del frontend","React + TypeScript + Vite, rutas, barra superior, variables CSS desde rumbo-tokens.json, pantalla de login","P01",3,"Imprescindible","T-05","2026-12-05"),
 ("T-07","Fundaciones","Conexión con Meta","App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare","HU-36",2,"Imprescindible","T-04","2026-12-05"),
 ("T-09","Datos","Normalización de teléfonos","RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06)","RN-30",2,"Imprescindible","T-04","2026-12-06"),
-("T-12","WhatsApp","Recepción de mensajes","Webhook con verificación de firma; contacto e identidad; conversación abierta única; mensajes sin duplicados; copias de lo enviado desde la app (coexistencia) sin importar el historial","RN-12, RN-17, RN-19, RNF-01",5,"Imprescindible","T-07, T-09","2026-12-06"),
-("T-13","WhatsApp","Envío de mensajes","Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h","HU-02, HU-10, RN-16",2.5,"Imprescindible","T-12","2026-12-07"),
-("T-15","Asignación","Motor de asignación","Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; prueba de dos asignaciones simultáneas","RN-01 a RN-04, RN-07, RN-80, RN-81",6,"Imprescindible","T-12","2026-12-08"),
-("T-16","Asignación","Temporizadores","Reasignación por primera respuesta vencida y cierre a las 72 h; tarea cada minuto","RN-05, RN-15",2,"Imprescindible","T-15","2026-12-09"),
-("T-17","Bandeja","Tiempo real","WebSocket para mensajes nuevos y asignaciones","HU-04, RNF-03",2,"Imprescindible","T-12","2026-12-07"),
-("T-18","Bandeja","Bandeja: lista y chat","Lista con pestañas, chat y compositor, según el wireframe P02","HU-01 a HU-04",4,"Imprescindible","T-06, T-13, T-15, T-17","2026-12-09"),
-("T-33","Bandeja","Bandeja: acciones","Tomar, Transferir y Cerrar con motivo; botones deshabilitados con su explicación","HU-05 a HU-08",4,"Imprescindible","T-18, T-16","2026-12-10"),
-("T-19","Bandeja","Estado del operador","Selector disponible, pausa, desconectado y señal de sesión; sin detección automática de desconexión","HU-05",1,"Imprescindible","T-18","2026-12-10"),
-("T-20","Leads","Ficha y etapas del lead","Ficha mínima junto al chat, tutor para menores, marca de intención de inscribirse, etapas automáticas, perdido con motivo","HU-15, HU-16, RN-20, RN-21, RN-35",4,"Imprescindible","T-33","2026-12-11"),
-("T-22","Derivaciones","Derivar a Plataforma","Datos mínimos por tipo, texto listo para copiar, el lead pasa a derivado","HU-27, RN-51",1.5,"Imprescindible","T-20","2026-12-11"),
-("T-21","Repositorio","Artículos y atajos","Crear, editar y publicar con vigencia, sin versiones (recorte 3 aplicado); insertar con / en el compositor; el lead pasa a informado","HU-20, HU-21, RN-60 a RN-63",2.5,"Imprescindible","T-18","2026-12-12"),
-("T-10","Datos","Importar bases de contactos","Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores","HU-29, RN-40, RN-44, RN-47",4,"Imprescindible","T-09, T-34","2026-12-12"),
-("T-11","Datos","Importar inscritos y cruzar","Sin CI obligatorio; cruce por CI, teléfono y nombre + fecha de nacimiento, y lista de sin coincidencia (recorte 4 aplicado); colegio y localidad; fechas dudosas","HU-30, RN-41, RN-42, RN-46",3.5,"Imprescindible","T-10, T-20","2026-12-13"),
-("T-23","Reportes","Tableros en Metabase","Rol de solo lectura; informe diario de telemarketing en el formato de la unidad (vista rpt_jornada ya probada), consolidado e indicadores con descarga en Excel; tablero de embudo y perfil","HU-32, HU-44, RN-82, RN-90",3.5,"Imprescindible","T-11","2026-12-14"),
-("T-25","Administración","Parámetros y usuarios","Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla","HU-34, HU-35",1,"Imprescindible","T-05","2026-12-07"),
-("T-26","Demo","Datos de ejemplo","A partir de los 5 Excel reales: agregar a propósito personas repetidas entre bases y con el informe de inscritos (las muestras no se cruzan entre sí)","—",1,"Imprescindible","T-10, T-11","2026-12-13"),
-("T-27","Demo","Entorno de la demo","Correr en tu laptop con túnel con nombre y URL fija; respaldo de la base antes de la demo","—",1,"Imprescindible","T-07","2026-12-14"),
-("T-28","Demo","Guion y ensayo","Ensayo completo dos veces, video de respaldo grabado","—",2,"Imprescindible","T-26, T-27","2026-12-15"),
-("T-34","Datos","Alias de catálogos","Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación","RN-43",1.5,"Imprescindible","T-03, T-09","2026-12-10"),
+("T-12","WhatsApp","Recepción de mensajes","Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba","RN-12, RN-17, RN-19, RNF-01",2,"Imprescindible","T-07, T-09","2026-12-18"),
+("T-25","Administración","Parámetros y usuarios","Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla","HU-34, HU-35",1.5,"Imprescindible","T-05","2026-12-18"),
+("T-34","Datos","Alias de catálogos","Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación","RN-43",2,"Imprescindible","T-03, T-09","2026-12-18"),
+("T-13","WhatsApp","Envío de mensajes","Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h","HU-02, HU-10, RN-16",4,"Imprescindible","T-12","2026-12-19"),
+("T-15","Asignación","Motor de asignación","Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; prueba de dos asignaciones simultáneas","RN-01 a RN-04, RN-07, RN-80, RN-81",7,"Imprescindible","T-08, T-12, T-25","2026-12-19"),
+("T-16","Asignación","Temporizadores","Reasignación por primera respuesta vencida y cierre a las 72 h; tarea cada minuto","RN-05, RN-15",2.5,"Imprescindible","T-15","2026-12-20"),
+("T-17","Bandeja","Tiempo real","WebSocket para mensajes nuevos y asignaciones","HU-04, RNF-03",2,"Imprescindible","T-12, T-15","2026-12-20"),
+("T-10","Datos","Importar bases de contactos","Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores","HU-29, RN-40, RN-44, RN-47",5,"Imprescindible","T-09, T-34","2026-12-20"),
+("T-18","Bandeja","Bandeja: lista y chat","Lista con pestañas, chat y compositor, según el wireframe P02","HU-01 a HU-04",5.5,"Imprescindible","T-06, T-13, T-15, T-17","2026-12-21"),
+("T-33","Bandeja","Bandeja: acciones","Tomar, Transferir y Cerrar con motivo; botones deshabilitados con su explicación","HU-05 a HU-08",4,"Imprescindible","T-18, T-16","2026-12-21"),
+("T-19","Bandeja","Estado del operador","Selector disponible, pausa, desconectado y señal de sesión; sin detección automática de desconexión","HU-05",1,"Imprescindible","T-18","2026-12-21"),
+("T-20","Leads","Ficha y etapas del lead","Ficha mínima junto al chat, tutor para menores, marca de intención de inscribirse, etapas automáticas, perdido con motivo","HU-15, HU-16, RN-20, RN-21, RN-35",4,"Imprescindible","T-33","2026-12-22"),
+("T-21","Repositorio","Artículos y atajos","Crear, editar y publicar con vigencia, sin versiones (recorte 3 aplicado); insertar con / en el compositor; el lead pasa a informado","HU-20, HU-21, RN-60 a RN-63",2.5,"Imprescindible","T-18, T-20","2026-12-22"),
+("T-22","Derivaciones","Derivar a Plataforma","Datos mínimos por tipo, texto listo para copiar, el lead pasa a derivado","HU-27, RN-51",1.5,"Imprescindible","T-20","2026-12-22"),
+("T-11","Datos","Importar inscritos y cruzar","Sin CI obligatorio; cruce por CI, teléfono y nombre + fecha de nacimiento, y lista de sin coincidencia (recorte 4 aplicado); colegio y localidad; fechas dudosas","HU-30, RN-41, RN-42, RN-46",4,"Imprescindible","T-10, T-20","2026-12-22"),
+("T-27","Demo","Entorno de la demo","Laptop con túnel con nombre y URL fija, configuración de prueba y respaldo verificable de la base","—",2,"Imprescindible","T-07","2026-12-22"),
+("T-23","Reportes","Tableros en Metabase","Rol de solo lectura; informe diario de telemarketing en el formato de la unidad (vista rpt_jornada), consolidado e indicadores con descarga en Excel; tablero de embudo y perfil","HU-32, HU-44, RN-82, RN-90",3.5,"Imprescindible","T-11","2026-12-23"),
+("T-26","Demo","Datos de ejemplo","Excel ficticios con formatos representativos, personas repetidas entre bases y coincidencias con el archivo de inscritos","—",1.5,"Imprescindible","T-10, T-11","2026-12-23"),
+("T-28","Demo","Guion y ensayo","Dos ensayos integrales del candidato, comprobación del plan B y video de respaldo","—",3,"Imprescindible","T-19, T-21, T-22, T-23, T-26, T-27","2026-12-23"),
 ("T-14","WhatsApp","Agrupar ráfagas","Lote por 20 s de silencio; un solo aviso por ráfaga","RN-10, RN-11",2,"Deseable","T-12","—"),
 ("T-24","Supervisión","Pantalla propia del tablero en vivo","Según el wireframe P06; en la demo lo reemplaza el tablero de operación de Metabase","HU-12, HU-13",4,"Deseable","T-15, T-17","—"),
 ("T-30","Administración","Pantalla de parámetros","Editar parámetros y horario desde la interfaz","HU-35",2,"Deseable","T-25","—"),
@@ -72,7 +72,7 @@ def main():
     for t in T:
         por_prioridad[t[6]] += t[5]
     dias = collections.OrderedDict()
-    for t in sorted([t for t in T if t[8] != "—"], key=lambda x: (x[8], x[0])):
+    for t in sorted([t for t in T if t[8] != "—"], key=lambda x: x[8]):
         dias.setdefault(t[8], []).append(t)
     for t in T:
         if t[8] == "—":
@@ -81,10 +81,8 @@ def main():
             assert IDX[d][8] != "—" and IDX[d][8] <= t[8], f"{t[0]} depende de {d}, planificada después"
 
     nombres = {
-        "2026-12-03": "jue 3", "2026-12-04": "vie 4", "2026-12-05": "sáb 5", "2026-12-06": "dom 6",
-        "2026-12-07": "lun 7", "2026-12-08": "mar 8", "2026-12-09": "mié 9", "2026-12-10": "jue 10",
-        "2026-12-11": "vie 11", "2026-12-12": "sáb 12", "2026-12-13": "dom 13", "2026-12-14": "lun 14",
-        "2026-12-15": "mar 15",
+        "2026-12-18": "vie 18", "2026-12-19": "sáb 19", "2026-12-20": "dom 20",
+        "2026-12-21": "lun 21", "2026-12-22": "mar 22", "2026-12-23": "mié 23",
     }  # fmt: skip
     filas = [
         "| ID | Épica | Tarea | Alcance en la demo | Historias y reglas | Horas | Depende de |",
@@ -103,17 +101,17 @@ def main():
             texto = ", ".join(t[0] + " " + t[2] for t in ts)
             filas_dias.append(f"| {nombre} dic | {texto} | {fmt(sum(t[5] for t in ts))} |")
         else:
-            filas_dias.append(f"| {nombre} dic | Colchón: errores, ajustes y tareas deseables | — |")
+            filas_dias.append(f"| {nombre} dic | Colchón para pruebas y correcciones | — |")
 
     with open(AQUI / "backlog-demo.csv", "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["ID", "Épica", "Tarea", "Alcance en la demo", "Historias y reglas", "Horas", "Prioridad",
                     "Depende de", "Día planificado", "Estado"])  # fmt: skip
         for t in T:
             w.writerow([*t, "Hecha" if t[0] in HECHAS else "Pendiente"])
     plantilla = (AQUI / "plantilla.md").read_text(encoding="utf-8")
     md = plantilla.replace("{{TABLA}}", "\n".join(filas)).replace("{{DIAS}}", "\n".join(filas_dias))
-    (AQUI / "backlog-y-guion.md").write_text(md, encoding="utf-8")
+    (AQUI / "backlog-y-guion.md").write_text(md, encoding="utf-8", newline="\n")
     hechas = sum(t[5] for t in T if t[0] in HECHAS and t[6] == "Imprescindible")
     print(f"Imprescindible: {fmt(hechas)} de {fmt(por_prioridad['Imprescindible'])} h hechas; {len(HECHAS)} tareas")
 

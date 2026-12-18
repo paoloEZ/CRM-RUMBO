@@ -3,10 +3,13 @@
 - `GET /webhooks/meta`: Meta lo llama una vez al configurar la URL. Si el
   token coincide con META_VERIFY_TOKEN, se devuelve el `hub.challenge`.
 - `POST /webhooks/meta`: cada notificación. Se verifica la firma; si no es
-  válida, 401. Por ahora (T-07) se registra un resumen sin datos personales;
-  T-12 guarda contactos, conversaciones y mensajes.
+  válida, 401. Después se guardan contactos, conversaciones y mensajes
+  (T-12, `app/modulos/bandeja/recepcion.py`) y se registra un resumen sin
+  datos personales.
 
-Meta reintenta si no recibe 200 a tiempo, así que la respuesta es inmediata.
+Meta espera la respuesta en pocos segundos (RNF-01): guardar un mensaje toma
+milisegundos; lo pesado (IA, avisos) irá aparte. Si la base falla, se responde
+500 y Meta reintenta; los mensajes repetidos no se duplican (RN-17).
 """
 
 from __future__ import annotations
@@ -14,11 +17,17 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
+from sqlalchemy.orm import Session
 
+from app.canales.meta.eventos import leer
 from app.canales.meta.firma import firma_valida, resumen
+from app.modulos.bandeja.recepcion import procesar
+from app.nucleo.bd import obtener_sesion
 from app.nucleo.config import obtener_config
 
 router = APIRouter(prefix="/webhooks/meta", tags=["webhooks"])
@@ -42,7 +51,7 @@ def verificar(solicitud: Request) -> str:
 
 
 @router.post("", summary="Notificaciones de Meta")
-async def recibir(solicitud: Request) -> dict[str, bool]:
+async def recibir(solicitud: Request, sesion: Annotated[Session, Depends(obtener_sesion)]) -> dict[str, bool]:
     secreto = obtener_config().meta_app_secret
     if secreto is None:
         registro.error("llegó un webhook pero falta META_APP_SECRET en el .env")
@@ -55,5 +64,8 @@ async def recibir(solicitud: Request) -> dict[str, bool]:
         evento = json.loads(cuerpo)
     except ValueError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cuerpo inválido.") from None
-    registro.info("webhook de Meta recibido", extra={"datos": resumen(evento)})
+    if not isinstance(evento, dict):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cuerpo inválido.")
+    guardado = await run_in_threadpool(procesar, sesion, leer(evento))
+    registro.info("webhook de Meta recibido", extra={"datos": {**resumen(evento), "resultado": guardado}})
     return {"recibido": True}

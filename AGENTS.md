@@ -38,12 +38,9 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-07 | Conexión con Meta, webhook firmado y túnel filtrado. Integrada en `97b2cac` por el PR #14 |
 | T-08 | Catálogos provisionales: 8 sedes, carreras, periodo 1/2027, parejas por sede (`scripts/cargar_catalogos.py`) |
 | T-09 | Normalización de teléfonos RN-30 (`backend/app/nucleo/telefonos.py`, 34 pruebas) |
+| T-12 | Recepción, persistencia, deduplicación y ecos de WhatsApp. Integrada por el PR #18, que reemplaza al #16 |
 
-### En revisión (PR abiertos)
-
-| PR | Tarea | Qué falta para integrarlo |
-|---|---|---|
-| Rama `t-12-recepcion-integracion` | T-12 Recepción de mensajes | Revisión y aprobación de Paolo. Contiene `bfbe7eb` aplicado sobre `main`. El PR #16 queda disponible como antecedente hasta revisar su reemplazo. |
+### Evidencia de T-12
 
 Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md) y [resultado de la prueba real con un remitente autorizado](docs/guias/validacion-t12-meta.md).
 
@@ -57,7 +54,7 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 | T-15 Motor de asignación | 7 | RN-01 a RN-04, RN-07, RN-80, RN-81. Equipo de la sede primero (pareja en `usuario_sede`), rotación con tope, cola por sede, continuidad y desborde según parámetro. Historial en `conversacion_asignacion`. Incluir una prueba de dos asignaciones simultáneas (`FOR UPDATE SKIP LOCKED` o candados). Engancharlo cuando `guardar_entrante` abre una conversación nueva. |
 | T-16, T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
-El plan del 18 de diciembre parte de 58,5 h hasta el congelamiento, incluidas las 2 h presupuestadas para cerrar T-12. Las próximas tareas se coordinan en dos frentes después de revisar esta entrega. T-34 y la preparación de T-10 pueden independizarse de T-12.
+El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-12, quedan 56,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
 
 ## 4. Dónde está cada cosa
 

@@ -12,12 +12,13 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 
 | Concepto | Valor |
 |---|---|
-| En `main` al 18 de diciembre | 9 tareas (T-01 a T-09), 19,5 h de estimación histórica |
-| T-12 | En revisión, con la prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
+| En `main` al 18 de diciembre | 10 tareas (T-01 a T-09 y T-12). Las primeras nueve sumaban 19,5 h en la estimación histórica |
+| T-12 | Integrada por el PR #18 y con prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
 | Frente A, comunicaciones y atención | 11 tareas, 35,5 h |
 | Frente B, datos y reportes | 5 tareas, 16 h |
 | Preparación y ensayos | T-27 y T-28, 5 h |
-| Pendiente al iniciar el plan | **19 tareas, 58,5 h-persona** |
+| Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
+| Pendiente tras T-12 | **18 tareas, 56,5 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. La brecha es de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
@@ -43,7 +44,7 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-06 ✅ | Fundaciones | Base del frontend | React + TypeScript + Vite, rutas, barra superior, variables CSS desde rumbo-tokens.json, pantalla de login | P01 | 3 | T-05 |
 | T-07 ✅ | Fundaciones | Conexión con Meta | App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare | HU-36 | 2 | T-04 |
 | T-09 ✅ | Datos | Normalización de teléfonos | RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06) | RN-30 | 2 | T-04 |
-| T-12 | WhatsApp | Recepción de mensajes | Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba. Pendiente de integrar en main | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
+| T-12 ✅ | WhatsApp | Recepción de mensajes | Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
 | T-25 | Administración | Parámetros y usuarios | Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla | HU-34, HU-35 | 1,5 | T-05 |
 | T-34 | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
 | T-13 | WhatsApp | Envío de mensajes | Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
@@ -90,7 +91,7 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 ### Dependencias y trabajo en paralelo
 
-- **Camino crítico por dependencias (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Incluye desde la aceptación de T-12 hasta el ensayo. La espera de revisiones y de Meta puede alargarlo.
+- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-12 quedan 33 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
 - **Frente A:** T-25 habilita el ajuste del desborde para T-15. T-13 y T-15 pueden avanzar en paralelo tras T-12, coordinando cómo se registran la primera respuesta y los cambios de estado. T-16 y T-17 parten del motor de asignación. T-18 reúne envío, asignación y actualizaciones. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y compartirá con T-15 el contrato de disponibilidad. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
 - **Frente B:** conviene preparar T-34 y los contratos, muestras ficticias y casos de T-10 en paralelo con la revisión de T-12. Tras aprobar esta primera entrega, usar una rama y un worktree propios desde `main`, con archivos de importación, catálogos y pruebas propios. Si hace falta cambiar el esquema, agregar una migración nueva. T-10 requiere T-34 y RN-30. T-11 puede preparar lector y casos de coincidencia en paralelo, pero su aceptación necesita T-10 y las etapas de T-20. T-23 puede preparar vistas y permisos de Metabase mientras llega T-11 y se verifican los eventos de atención del frente A. T-26 se cierra al comprobar los dos flujos de importación.
 - **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
@@ -99,7 +100,7 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 | Fecha | Hito | Si no se cumple |
 |---|---|---|
-| Vie 18 | PR limpio de T-12 y prueba con remitente autorizado aprobada. Revisión de Paolo pendiente | Si falta revisión, mover el frente A |
+| Vie 18 | T-12 integrada por el PR #18 y prueba con remitente autorizado aprobada | Hito cumplido |
 | Lun 21 | Un mensaje llega a la bandeja, se asigna por sede, se responde y se cierra con motivo | Activar los recortes de alcance aprobados. Verificar la ruta mínima antes de ampliar el guion |
 | Mar 22 | Cruce de inscritos y ficha coherentes, entorno de demo y respaldo listos | Ensayar con datos ficticios y decidir si el archivo de inscritos se carga por script |
 | Mié 23 | **Congelamiento propuesto** después de las pruebas integrales, dos ensayos y la grabación del video disponible localmente | Congelar el candidato estable, corregir bloqueos puntuales y reducir el recorrido en vivo a pasos ensayados |

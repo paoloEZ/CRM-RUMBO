@@ -12,11 +12,15 @@ T-07 está en `main` por el squash [97b2cac](https://github.com/paoloEZ/CRM-RUMB
 | `8ed7915` sobre `97b2cac` | Carga de esquema y seis grupos de pruebas SQL | **6 grupos aprobados**, con los rechazos esperados (11, 3, 7, 3, 0 y 0) |
 | `8ed7915` sobre `97b2cac` | `npm run build` en Docker, incluye `tsc --noEmit` | Compilación correcta |
 
-La advertencia es de Starlette por el uso de `httpx` en `TestClient`. Se conserva como mantenimiento de dependencias. El proyecto usado fue `rumbo-t12-aceptacion-cb65e424`, con volumen nuevo `rumbo-t12-aceptacion-cb65e424_pgdata`, configuración ficticia y puertos locales 15442 y 18042. La compilación web se ejecutó como contenedor de un solo uso sin publicar su puerto. El entorno original y su base quedaron fuera de esta ejecución.
+La advertencia es de Starlette por el uso de `httpx` en `TestClient`. Quedó registrada para el seguimiento de dependencias. El proyecto usado fue `rumbo-t12-aceptacion-cb65e424`, con volumen nuevo `rumbo-t12-aceptacion-cb65e424_pgdata`, configuración ficticia y puertos locales 15442 y 18042. La compilación web se ejecutó como contenedor de un solo uso sin publicar su puerto. El entorno original y su base quedaron fuera de esta ejecución.
 
 Ruff registró 7 avisos de estilo preexistentes en las dos pruebas modificadas (`test_autenticacion.py` y `test_meta.py`). Los mismos archivos en `main` registraron 9 avisos. El formateador marcó líneas de `test_meta.py` que ya venían de T-07. La consulta agregada de la guía real se ejecutó sobre la base sintética y devolvió `0`, como se espera antes de enviar el mensaje.
 
 La [validación con un mensaje real de Meta](validacion-t12-meta.md) se aprobó por separado.
+
+## Seguimiento de mantenimiento
+
+El 18 de diciembre de 2026 se repitió la suite del backend en Docker con PostgreSQL aislado tras añadir `httpx2` al entorno de pruebas y corregir el cierre de las conexiones del fixture. `pytest -ra -W error` dio **129 aprobadas, 0 fallos y 0 omitidas**. `pip check`, `ruff check` y `ruff format --check` también pasaron en el entorno de mantenimiento. Las verificaciones de Ruff se limitaron a los cinco archivos de pruebas modificados.
 
 ## Repetir en Windows
 

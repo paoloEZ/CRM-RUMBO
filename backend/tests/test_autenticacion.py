@@ -2,13 +2,15 @@
 
 Cada prueba corre dentro de una transacción que se deshace al final: los
 usuarios y registros de bitácora que crea no quedan en la base.
-Necesitan FastAPI, httpx, Argon2 y la base (corren en Docker).
+Necesitan FastAPI, httpx2, Argon2 y la base (corren en Docker).
 """
+
+from typing import Annotated
 
 import pytest
 
 pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
+pytest.importorskip("httpx2")
 pytest.importorskip("argon2")
 pytest.importorskip("sqlalchemy")
 
@@ -26,7 +28,7 @@ CLAVE = "clave-de-prueba-123"
 
 
 @aplicacion.get("/_prueba/solo-administradoras", include_in_schema=False)
-def _solo_administradoras(usuario: UsuarioActual = Depends(requiere_rol("administradora", "admin_tecnico"))):
+def _solo_administradoras(usuario: Annotated[UsuarioActual, Depends(requiere_rol("administradora", "admin_tecnico"))]):
     return {"ok": usuario.nombre}
 
 
@@ -42,7 +44,8 @@ def cliente(sesion):
 def _crear(sesion, email, rol="operador", activo=True):
     return sesion.execute(
         text(
-            "INSERT INTO usuario (nombre, email, hash_contrasena, rol, activo) VALUES ('Prueba', :e, :h, :r, :a) RETURNING id"
+            "INSERT INTO usuario (nombre, email, hash_contrasena, rol, activo) "
+            "VALUES ('Prueba', :e, :h, :r, :a) RETURNING id"
         ),
         {"e": email, "h": hashear(CLAVE), "r": rol, "a": activo},
     ).scalar_one()

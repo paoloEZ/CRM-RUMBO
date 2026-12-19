@@ -48,7 +48,7 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-25 | Administración | Parámetros y usuarios | Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla | HU-34, HU-35 | 1,5 | T-05 |
 | T-34 | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
 | T-13 | WhatsApp | Envío de mensajes | Texto e imagen, estados de entrega, bloqueo fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
-| T-15 | Asignación | Motor de asignación | Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; prueba de dos asignaciones simultáneas | RN-01 a RN-04, RN-07, RN-80, RN-81 | 7 | T-08, T-12, T-25 |
+| T-15 | Asignación | Motor de asignación | Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; pruebas simultáneas en PostgreSQL para proteger el tope y evitar dobles asignaciones | RN-01 a RN-04, RN-07, RN-80, RN-81 | 7 | T-08, T-12, T-25 |
 | T-16 | Asignación | Temporizadores | Reasignación por primera respuesta vencida y cierre a las 72 h; tarea cada minuto | RN-05, RN-15 | 2,5 | T-15 |
 | T-17 | Bandeja | Tiempo real | WebSocket para mensajes nuevos y asignaciones | HU-04, RNF-03 | 2 | T-12, T-15 |
 | T-10 | Datos | Importar bases de contactos | Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores | HU-29, RN-40, RN-44, RN-47 | 5 | T-09, T-34 |

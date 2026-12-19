@@ -32,9 +32,12 @@ def sesion():
         conexion = obtener_motor().connect()
     except OperationalError:
         pytest.skip("no hay base de datos disponible")
-    transaccion = conexion.begin()
-    sesion = Session(bind=conexion, join_transaction_mode="create_savepoint")
-    yield sesion
-    sesion.close()
-    transaccion.rollback()
-    conexion.close()
+    with conexion:
+        # TestClient puede cerrar el pool de la app antes de que termine el fixture.
+        conexion.detach()
+        transaccion = conexion.begin()
+        try:
+            with Session(bind=conexion, join_transaction_mode="create_savepoint") as sesion:
+                yield sesion
+        finally:
+            transaccion.rollback()

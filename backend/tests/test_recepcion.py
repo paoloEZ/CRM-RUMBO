@@ -293,7 +293,7 @@ def test_historial_y_estados_no_se_guardan(sesion, linea):
 
 def test_webhook_de_punta_a_punta(sesion, linea, monkeypatch):
     pytest.importorskip("fastapi")
-    pytest.importorskip("httpx")
+    pytest.importorskip("httpx2")
     from fastapi.testclient import TestClient
 
     from app.canales.meta import webhook

@@ -48,7 +48,7 @@ Cada módulo sigue el mismo patrón: `router.py` (endpoints), `servicio.py` (reg
 
 - `requirements.txt` y `requirements-dev.txt` dicen **qué** se usa, con rangos de versión.
 - `requirements.lock` fija **qué versión exacta** se instala. La imagen lo usa como restricción, así que dos instalaciones en días distintos quedan iguales. El 4/12/2026, una versión nueva de opentelemetry-api rompió FastAPI de un día para otro; esto lo evita.
-- Para agregar o actualizar una dependencia: editar `requirements.txt`, reconstruir (`docker compose build backend`), correr las pruebas y regenerar el archivo de versiones:
+- Para agregar o actualizar una dependencia, editar `requirements.txt` o `requirements-dev.txt` según su uso, reconstruir (`docker compose build backend`), correr las pruebas y regenerar el archivo de versiones:
 
   ```bash
   docker compose exec backend sh -c "pip freeze > /app/requirements.lock"

@@ -24,7 +24,13 @@ EVENTO = {
                         "metadata": {"display_phone_number": "15550000000", "phone_number_id": "111"},
                         "contacts": [{"profile": {"name": "Prueba Ficticia"}, "wa_id": "59170000001"}],
                         "messages": [
-                            {"from": "59170000001", "id": "wamid.X1", "timestamp": "1765000000", "type": "text", "text": {"body": "Hola, quiero información"}}
+                            {
+                                "from": "59170000001",
+                                "id": "wamid.X1",
+                                "timestamp": "1765000000",
+                                "type": "text",
+                                "text": {"body": "Hola, quiero información"},
+                            }
                         ],
                     },
                 }
@@ -88,13 +94,13 @@ def test_por_el_tunel_solo_pasan_los_webhooks(ruta, por_tunel, estado):
     assert _pedir(MiddlewareTunel(_app_ok), ruta, encabezados) == estado
 
 
-# --- Endpoints (necesitan FastAPI y httpx: corren en Docker) ---
+# --- Endpoints (necesitan FastAPI y httpx2: corren en Docker) ---
 
 
 @pytest.fixture
 def cliente(monkeypatch):
     pytest.importorskip("fastapi")
-    pytest.importorskip("httpx")
+    pytest.importorskip("httpx2")
     from fastapi.testclient import TestClient
 
     from app.canales.meta import webhook
@@ -117,15 +123,24 @@ def cliente(monkeypatch):
 
 
 def test_verificacion_del_webhook(cliente):
-    ok = cliente.get("/webhooks/meta", params={"hub.mode": "subscribe", "hub.verify_token": "palabra-de-prueba", "hub.challenge": "12345"})
+    ok = cliente.get(
+        "/webhooks/meta",
+        params={"hub.mode": "subscribe", "hub.verify_token": "palabra-de-prueba", "hub.challenge": "12345"},
+    )
     assert ok.status_code == 200 and ok.text == "12345"
-    mal = cliente.get("/webhooks/meta", params={"hub.mode": "subscribe", "hub.verify_token": "otra", "hub.challenge": "12345"})
+    mal = cliente.get(
+        "/webhooks/meta", params={"hub.mode": "subscribe", "hub.verify_token": "otra", "hub.challenge": "12345"}
+    )
     assert mal.status_code == 403
 
 
 def test_notificacion_firmada_y_sin_firma(cliente):
     cuerpo = json.dumps(EVENTO).encode()
-    ok = cliente.post("/webhooks/meta", content=cuerpo, headers={"X-Hub-Signature-256": firma_esperada(cuerpo, SECRETO), "Content-Type": "application/json"})
+    ok = cliente.post(
+        "/webhooks/meta",
+        content=cuerpo,
+        headers={"X-Hub-Signature-256": firma_esperada(cuerpo, SECRETO), "Content-Type": "application/json"},
+    )
     assert ok.status_code == 200 and ok.json() == {"recibido": True}
     sin_firma = cliente.post("/webhooks/meta", content=cuerpo, headers={"Content-Type": "application/json"})
     assert sin_firma.status_code == 401

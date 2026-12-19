@@ -1,12 +1,12 @@
 """Aplicación completa: /salud, identificador de solicitud y errores 500.
 
-Necesitan FastAPI y httpx (están en la imagen de Docker).
+Necesitan FastAPI y httpx2 (están en la imagen de Docker).
 """
 
 import pytest
 
 pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
+pytest.importorskip("httpx2")
 
 from fastapi.testclient import TestClient  # noqa: E402
 

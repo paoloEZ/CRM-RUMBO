@@ -1,0 +1,167 @@
+"""Respuesta por WhatsApp desde una conversación asignada (T-13)."""
+
+import json
+import re
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Literal, Self
+
+from fastapi import APIRouter, Depends, HTTPException, Path, status
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.canales.meta import envio as meta
+from app.modulos.bandeja.mensajes import bloquear_envio_linea, registrar_respuesta
+from app.nucleo.autenticacion import UsuarioActual, requiere_rol
+from app.nucleo.bd import obtener_sesion
+from app.nucleo.config import obtener_config
+
+router = APIRouter(prefix="/bandeja", tags=["bandeja"])
+
+
+class EnvioTexto(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tipo: Literal["texto"]
+    texto: str = Field(min_length=1, max_length=4096, pattern=r"\S")
+
+    def para_meta(self) -> dict:
+        return {"type": "text", "text": {"body": self.texto}}
+
+
+class EnvioImagen(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tipo: Literal["imagen"]
+    texto: str | None = Field(default=None, max_length=1024)
+    imagen_meta_id: str | None = Field(default=None, pattern=r"^[0-9]{1,40}$")
+    imagen_url: HttpUrl | None = None
+
+    @model_validator(mode="after")
+    def validar_imagen(self) -> Self:
+        if (self.imagen_meta_id is None) == (self.imagen_url is None):
+            raise ValueError("Indica un identificador de imagen de Meta o una URL HTTPS.")
+        if self.imagen_url and (
+            self.imagen_url.scheme != "https" or self.imagen_url.username or self.imagen_url.password
+        ):
+            raise ValueError("La URL de la imagen debe usar HTTPS y carecer de credenciales.")
+        return self
+
+    def para_meta(self) -> dict:
+        imagen = {"id": self.imagen_meta_id} if self.imagen_meta_id else {"link": str(self.imagen_url)}
+        if self.texto:
+            imagen["caption"] = self.texto
+        return {"type": "image", "image": imagen}
+
+
+Envio = Annotated[EnvioTexto | EnvioImagen, Field(discriminator="tipo")]
+
+
+class MensajeEnviado(BaseModel):
+    id: int
+    tipo: Literal["texto", "imagen"]
+    texto: str | None
+    estado_entrega: Literal["enviado", "pendiente", "fallido"]
+    error_detalle: str | None
+
+
+def _destino(bsuid: str | None, telefono: str | None) -> dict[str, str]:
+    if bsuid and re.fullmatch(r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}", bsuid):
+        return {"recipient": bsuid}
+    if not bsuid and telefono and re.fullmatch(r"\+?[1-9][0-9]{7,14}", telefono):
+        return {"to": telefono.lstrip("+")}
+    raise HTTPException(status.HTTP_409_CONFLICT, "La conversación no tiene un destinatario de WhatsApp válido.")
+
+
+@router.post(
+    "/conversaciones/{conversacion_id}/mensajes",
+    response_model=MensajeEnviado,
+    status_code=status.HTTP_201_CREATED,
+)
+def enviar_mensaje(
+    conversacion_id: Annotated[int, Path(gt=0)],
+    envio: Envio,
+    usuario: Annotated[UsuarioActual, Depends(requiere_rol("operador", "administradora"))],
+    sesion: Annotated[Session, Depends(obtener_sesion)],
+) -> MensajeEnviado:
+    conversacion = (
+        sesion.execute(
+            text(
+                """
+            SELECT c.operador_id, c.estado, c.ultimo_entrante_en, l.externo_id AS linea,
+                   l.canal, l.activa, ct.telefono_e164 AS telefono
+            FROM conversacion c
+            JOIN linea l ON l.id = c.linea_id
+            JOIN contacto ct ON ct.id = c.contacto_id
+            WHERE c.id = :id
+            FOR UPDATE OF c
+            """
+            ),
+            {"id": conversacion_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if conversacion is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversación no encontrada.")
+    if conversacion["operador_id"] != usuario.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo puedes responder conversaciones asignadas a tu usuario.")
+    linea = conversacion["linea"]
+    if conversacion["estado"] == "cerrada" or conversacion["canal"] != "whatsapp" or not conversacion["activa"]:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Esta conversación no está abierta en una línea activa de WhatsApp."
+        )
+    config = obtener_config()
+    if not config.meta_whatsapp_token or not re.fullmatch(r"[0-9]+", linea):
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "La línea de WhatsApp no está configurada para enviar."
+        )
+
+    bloquear_envio_linea(sesion, linea)
+    momento = datetime.now(UTC)
+    ultimo_entrante = conversacion["ultimo_entrante_en"]
+    if not ultimo_entrante or momento >= ultimo_entrante + timedelta(hours=24):
+        raise HTTPException(status.HTTP_409_CONFLICT, "La ventana de WhatsApp de 24 horas está cerrada.")
+    # Buscar el destinatario después de bloquear la conversación, con una nueva lectura.
+    datos_entrante = (
+        sesion.execute(
+            text(
+                "SELECT payload FROM mensaje WHERE conversacion_id = :id AND direccion = 'entrante' "
+                "ORDER BY creado_en DESC, id DESC LIMIT 1"
+            ),
+            {"id": conversacion_id},
+        ).scalar_one_or_none()
+        or {}
+    )
+    destinatario = _destino(datos_entrante.get("from_user_id"), datos_entrante.get("from") or conversacion["telefono"])
+    contenido = envio.para_meta()
+
+    externo = error = None
+    estado: Literal["enviado", "pendiente", "fallido"] = "enviado"
+    try:
+        externo = meta.enviar(config, linea, destinatario, contenido)
+    except meta.ErrorEnvio as fallo:
+        estado = "pendiente" if fallo.incierto else "fallido"
+        error = str(fallo)
+
+    id_mensaje = sesion.execute(
+        text(
+            "INSERT INTO mensaje (conversacion_id, direccion, autor_tipo, autor_usuario_id, tipo, "
+            "texto, externo_id, estado_entrega, error_detalle, creado_en, payload) "
+            "VALUES (:conversacion, 'saliente', 'operador', :autor, :tipo, :texto, :externo, "
+            ":estado, :error, :momento, CAST(:payload AS jsonb)) RETURNING id"
+        ),
+        {
+            "conversacion": conversacion_id,
+            "autor": usuario.id,
+            "tipo": envio.tipo,
+            "texto": envio.texto,
+            "externo": externo,
+            "estado": estado,
+            "error": error,
+            "momento": momento,
+            "payload": json.dumps({"image": contenido["image"]}) if envio.tipo == "imagen" else None,
+        },
+    ).scalar_one()
+    if estado == "enviado":
+        registrar_respuesta(sesion, conversacion_id, momento)
+    sesion.commit()
+    return MensajeEnviado(id=id_mensaje, tipo=envio.tipo, texto=envio.texto, estado_entrega=estado, error_detalle=error)

@@ -83,8 +83,12 @@ def test_ediciones_y_borrados_de_la_app_se_ignoran():
     assert not lectura.ecos and lectura.ignorados == {"eco_revoke": 1}
 
 
-def test_estados_historial_y_otros_se_cuentan_sin_guardar():
-    assert leer(M.estado("wamid.S1")).ignorados == {"estados": 1}
+def test_lee_estado_de_entrega():
+    (estado,) = leer(M.estado("wamid.S1")).estados
+    assert (estado.linea_externo_id, estado.externo_id, estado.estado) == (M.LINEA, "wamid.S1", "entregado")
+
+
+def test_historial_y_otros_se_cuentan_sin_guardar():
     assert leer(M.historial()).ignorados == {"campo:history": 1}
     assert leer({"object": "page", "entry": []}).ignorados == {"objeto:page": 1}
     assert leer(

@@ -6,8 +6,8 @@ Convierte el JSON del webhook en objetos simples, sin tocar la base:
 - `EcoApp`: copia de un mensaje que alguien envió desde la app WhatsApp Business
   o un dispositivo vinculado (campo `smb_message_echoes`, coexistencia, RN-19).
 
-Lo demás se cuenta pero no se guarda aquí: los estados de entrega (`statuses`)
-son de T-13; el historial que Meta sincroniza al conectar un número (`history`)
+Los estados de entrega del campo `messages` se leen para T-13.
+El historial que Meta sincroniza al conectar un número (`history`)
 y los contactos de la app (`smb_app_state_sync`) no se importan (RN-47).
 
 La identidad de la persona es su BSUID (`user_id`), que llega en todos los
@@ -64,10 +64,28 @@ class EcoApp:
     payload: dict = field(repr=False)
 
 
+ESTADOS_ENTREGA = {
+    "sent": "enviado",
+    "delivered": "entregado",
+    "read": "leido",
+    "failed": "fallido",
+}
+
+
+@dataclass(frozen=True)
+class EstadoEntrega:
+    linea_externo_id: str
+    externo_id: str
+    estado: str
+    momento: datetime
+    codigo_error: int | None = None
+
+
 @dataclass
 class Lectura:
     entrantes: list[Entrante] = field(default_factory=list)
     ecos: list[EcoApp] = field(default_factory=list)
+    estados: list[EstadoEntrega] = field(default_factory=list)
     ignorados: dict[str, int] = field(default_factory=dict)
 
     def ignorar(self, motivo: str, cantidad: int = 1) -> None:
@@ -115,6 +133,24 @@ def _contactos_por_id(valor: dict) -> dict[str, dict]:
     return indice
 
 
+def _leer_estados(lectura: Lectura, linea: str, estados: list) -> None:
+    for evento in estados:
+        if not isinstance(evento, dict) or not linea or not isinstance(evento.get("id"), str) or not evento["id"]:
+            lectura.ignorar("estado_incompleto")
+            continue
+        estado = ESTADOS_ENTREGA.get(str(evento.get("status")))
+        if estado is None:
+            lectura.ignorar("estado_desconocido")
+            continue
+        errores = evento.get("errors")
+        codigo = None
+        if isinstance(errores, list) and errores and isinstance(errores[0], dict):
+            valor = errores[0].get("code")
+            if type(valor) is int:
+                codigo = valor
+        lectura.estados.append(EstadoEntrega(linea, evento["id"], estado, _momento(evento.get("timestamp")), codigo))
+
+
 def leer(evento: dict) -> Lectura:
     lectura = Lectura()
     if evento.get("object") != "whatsapp_business_account":
@@ -128,7 +164,7 @@ def leer(evento: dict) -> Lectura:
             linea = str((valor.get("metadata") or {}).get("phone_number_id") or "")
 
             if campo == "messages":
-                lectura.ignorar("estados", len(valor.get("statuses") or []))  # T-13
+                _leer_estados(lectura, linea, valor.get("statuses") or [])
                 contactos = _contactos_por_id(valor)
                 for mensaje in valor.get("messages") or []:
                     persona = mensaje.get("from_user_id") or mensaje.get("from")

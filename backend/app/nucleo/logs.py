@@ -75,3 +75,5 @@ def configurar_logs(formato: str = "json", nivel: str = "INFO") -> None:
     logging.getLogger("uvicorn.access").disabled = True
     # SQLAlchemy solo avisa de problemas.
     logging.getLogger("sqlalchemy.engine").setLevel("WARNING")
+    # La URL de Graph incluye el identificador externo de la línea.
+    logging.getLogger("httpx").setLevel("WARNING")

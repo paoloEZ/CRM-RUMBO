@@ -63,11 +63,11 @@ class MensajeEnviado(BaseModel):
     error_detalle: str | None
 
 
-def _destino(bsuid: str | None, telefono: str | None) -> dict[str, str]:
+def _destino(bsuid: str | None, telefono: str | None, *, preferir_telefono: bool = False) -> dict[str, str]:
+    if telefono and (preferir_telefono or not bsuid) and re.fullmatch(r"\+?[1-9][0-9]{7,14}", telefono):
+        return {"to": telefono.lstrip("+")}
     if bsuid and re.fullmatch(r"[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}", bsuid):
         return {"recipient": bsuid}
-    if not bsuid and telefono and re.fullmatch(r"\+?[1-9][0-9]{7,14}", telefono):
-        return {"to": telefono.lstrip("+")}
     raise HTTPException(status.HTTP_409_CONFLICT, "La conversación no tiene un destinatario de WhatsApp válido.")
 
 
@@ -87,7 +87,7 @@ def enviar_mensaje(
             text(
                 """
             SELECT c.operador_id, c.estado, c.ultimo_entrante_en, l.externo_id AS linea,
-                   l.canal, l.activa, ct.telefono_e164 AS telefono
+                   l.canal, l.activa, l.es_prueba, ct.telefono_e164 AS telefono
             FROM conversacion c
             JOIN linea l ON l.id = c.linea_id
             JOIN contacto ct ON ct.id = c.contacto_id
@@ -131,7 +131,13 @@ def enviar_mensaje(
         ).scalar_one_or_none()
         or {}
     )
-    destinatario = _destino(datos_entrante.get("from_user_id"), datos_entrante.get("from") or conversacion["telefono"])
+    telefono_entrante = datos_entrante.get("from")
+    # La lista de destinatarios de la línea de prueba de Meta se registra por teléfono.
+    destinatario = _destino(
+        datos_entrante.get("from_user_id"),
+        telefono_entrante or conversacion["telefono"],
+        preferir_telefono=conversacion["es_prueba"] and bool(telefono_entrante),
+    )
     contenido = envio.para_meta()
 
     externo = error = None

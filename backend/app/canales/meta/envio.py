@@ -14,6 +14,8 @@ class ErrorEnvio(Exception):
 
 
 def detalle_error(codigo: object) -> str:
+    if codigo == 131030:
+        return "Meta rechazó al destinatario según la lista de la línea de prueba (código 131030)."
     if type(codigo) is int:
         return f"Meta reportó un fallo de entrega (código {codigo})."
     return "Meta reportó un fallo de entrega."

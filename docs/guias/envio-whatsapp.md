@@ -1,6 +1,6 @@
 # T-13 · Responder por WhatsApp desde RUMBO CRM
 
-La API local expone `POST /bandeja/conversaciones/{id}/mensajes`. Requiere una sesión de operador o administradora y que la conversación esté asignada a ese usuario. El backend solo llama a Meta cuando la línea está activa y el último mensaje entrante tiene menos de 24 horas (RN-16). Responde al BSUID del último mensaje si está disponible. Para los registros anteriores usa el teléfono del mensaje o de su contacto. [Identificadores de WhatsApp](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/).
+La API local expone `POST /bandeja/conversaciones/{id}/mensajes`. Requiere una sesión de operador o administradora y que la conversación esté asignada a ese usuario. El backend solo llama a Meta cuando la línea está activa y el último mensaje entrante tiene menos de 24 horas (RN-16). Responde al BSUID del último mensaje si está disponible. En las líneas registradas con `--prueba`, prioriza el teléfono incluido en el último mensaje para identificar al destinatario ante la lista de pruebas de Meta. Para los registros anteriores usa el teléfono del mensaje o de su contacto. [Identificadores de WhatsApp](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids/).
 
 Estos cuerpos de ejemplo usan datos ficticios.
 
@@ -15,6 +15,8 @@ Estos cuerpos de ejemplo usan datos ficticios.
 Para enviar una imagen alojada en un servidor público se puede indicar `imagen_url` en lugar de `imagen_meta_id`. Usar una URL HTTPS de un archivo de prueba autorizado. El CRM guarda la referencia del envío y el pie de foto. La carga del archivo desde el compositor y el almacenamiento propio quedan para su implementación en la bandeja. [Imágenes en WhatsApp Cloud API](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/image-messages/).
 
 La respuesta local `201` incluye el ID interno y el estado del mensaje creado. `enviado` indica que Meta devolvió un identificador. Si lo rechaza, queda `fallido` con el código de error cuando está disponible. Si la respuesta de Meta es incierta, queda `pendiente`. Antes de repetir un envío incierto, comprobar el chat en el dispositivo autorizado. Los estados del webhook actualizan los mensajes de esa línea y pueden llegar fuera de orden.
+
+Si aparece `131030`, verifica en **Configuración de la API** de Meta que el celular figure como destinatario autorizado del número de prueba seleccionado.
 
 ## Comprobación real pendiente para el PR
 
@@ -74,6 +76,10 @@ docker @rumboMetaCompose logs --no-color backend | Select-String -SimpleMatch 'e
 
 Comprueba que llegan el texto y la imagen al dispositivo autorizado. Verifica los estados sin compartir los IDs de Meta ni el contenido del registro. Si se cambió el callback de la app, restaura el anterior antes de detener el proyecto de prueba.
 
+## Incidencia del primer envío real
+
+Meta rechazó el primer texto con `131030` cuando el CRM usó el BSUID. El mensaje quedó registrado como `fallido` sin identificador de Meta. La línea de prueba y su configuración coincidían y el webhook había entregado también un teléfono. El ajuste usa ese teléfono para la selección de destinatarios en la línea de prueba. La repetición del envío real queda pendiente.
+
 ## Aceptación automatizada
 
-En Docker aislado con PostgreSQL real y una API de Meta simulada, `pytest -ra -W error` terminó con **139 aprobadas, 0 fallos y 0 omitidas**. Pasaron los seis grupos de pruebas SQL y Ruff en los diez archivos Python modificados. La suite cubre BSUID y teléfono, ambas referencias de imagen, permisos, ventana vencida o ausente, respuesta incierta, rechazo y cambios de entrega fuera de orden. Para reproducir la suite, usa la [configuración aislada de T-12](aceptacion-t12-docker.md#repetir-en-windows) desde el worktree de T-13.
+En Docker aislado con PostgreSQL real y una API de Meta simulada, `pytest -ra -W error` terminó con **142 aprobadas, 0 fallos y 0 omitidas** tras el ajuste de la línea de prueba. Ruff pasó en los tres archivos Python del ajuste. En la ejecución inicial también pasaron los seis grupos de pruebas SQL y Ruff en los diez archivos Python de T-13. La suite cubre BSUID y teléfono, ambas referencias de imagen, permisos, ventana vencida o ausente, respuesta incierta, rechazo y cambios de entrega fuera de orden. Para reproducir la suite, usa la [configuración aislada de T-12](aceptacion-t12-docker.md#repetir-en-windows) desde el worktree de T-13.

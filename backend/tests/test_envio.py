@@ -95,6 +95,33 @@ def _estado(cliente, estado, momento, *, linea=M.LINEA, wamid=WAMID, errores=Non
     )
 
 
+@pytest.mark.parametrize(
+    ("es_prueba", "telefono", "destino"),
+    [
+        (True, "59170000001", {"to": "59170000001"}),
+        (True, None, {"recipient": "BO.PRUEBA0000000001"}),
+        (False, "59170000001", {"recipient": "BO.PRUEBA0000000001"}),
+    ],
+)
+def test_destinatario_segun_linea_y_telefono_del_webhook(caso, sesion, es_prueba, telefono, destino):
+    cliente, ruta, llamadas = caso
+    sesion.execute(
+        text("UPDATE linea SET es_prueba = :es_prueba WHERE canal = 'whatsapp' AND externo_id = :linea"),
+        {"es_prueba": es_prueba, "linea": M.LINEA},
+    )
+    if telefono:
+        sesion.execute(
+            text(
+                "UPDATE mensaje SET payload = payload || jsonb_build_object('from', CAST(:telefono AS text)) "
+                "WHERE externo_id = 'wamid.in.ficticio'"
+            ),
+            {"telefono": telefono},
+        )
+    assert cliente.post(ruta, json={"tipo": "texto", "texto": "Respuesta de prueba"}).status_code == 201
+    _, cuerpo = llamadas[0]
+    assert {campo: cuerpo[campo] for campo in ("to", "recipient") if campo in cuerpo} == destino
+
+
 def test_envia_texto_a_un_bsuid_sin_telefono(caso, sesion):
     cliente, ruta, llamadas = caso
     respuesta = cliente.post(ruta, json={"tipo": "texto", "texto": "Respuesta de prueba"})
@@ -173,6 +200,8 @@ def test_persiste_un_fallo_sin_marcar_primera_respuesta(caso, sesion, monkeypatc
     respuesta = cliente.post(ruta, json={"tipo": "texto", "texto": "Mensaje de prueba"})
     assert respuesta.status_code == 201 and respuesta.json()["estado_entrega"] == estado
     assert "Detalle que no se publica" not in respuesta.text
+    if modo == "rechazo":
+        assert "lista de la línea de prueba" in respuesta.json()["error_detalle"]
     salida = _salida(sesion)
     assert salida["estado_entrega"] == estado and salida["externo_id"] is None
     assert (

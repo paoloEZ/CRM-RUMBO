@@ -33,12 +33,13 @@ from typing import Literal
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.canales.meta.eventos import EcoApp, Entrante, Lectura
+from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
+from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.nucleo.telefonos import normalizar_telefono
 
 registro = logging.getLogger("rumbo.recepcion")
 
-Resultado = Literal["guardado", "duplicado", "sin_linea", "sin_conversacion"]
+Resultado = Literal["guardado", "duplicado", "sin_linea", "sin_conversacion", "sin_mensaje"]
 
 
 @dataclass(frozen=True)
@@ -256,19 +257,7 @@ def guardar_eco(sesion: Session, e: EcoApp) -> Guardado:
     mensaje_id = _insertar_mensaje(sesion, conversacion_id, e, "saliente", "app", "enviado")
     # RN-19: cuenta como respuesta humana (detiene la primera respuesta y aplica RN-13).
     # En la cola o cerrada no cambia el estado; quien la reciba verá lo respondido.
-    sesion.execute(
-        text(
-            "UPDATE conversacion SET "
-            "primera_respuesta_en = CASE WHEN estado IN ('asignada', 'en_atencion') "
-            "  THEN coalesce(primera_respuesta_en, CAST(:momento AS timestamptz)) ELSE primera_respuesta_en END, "
-            "estado = CASE WHEN estado IN ('asignada', 'en_atencion') "
-            "  AND CAST(:momento AS timestamptz) >= coalesce(ultimo_entrante_en, '-infinity') "
-            "  THEN 'esperando_prospecto' ELSE estado END, "
-            "ultimo_saliente_en = GREATEST(ultimo_saliente_en, CAST(:momento AS timestamptz)) "
-            "WHERE id = :id"
-        ),
-        {"momento": e.momento, "id": conversacion_id},
-    )
+    registrar_respuesta(sesion, conversacion_id, e.momento)
     return Guardado("guardado", conversacion_id, mensaje_id)
 
 
@@ -279,11 +268,17 @@ def procesar(sesion: Session, lectura: Lectura) -> dict[str, int]:
     def contar(clave: str) -> None:
         resumen[clave] = resumen.get(clave, 0) + 1
 
-    pendientes: list[tuple[str, Entrante | EcoApp]] = [("entrante", m) for m in lectura.entrantes]
+    pendientes: list[tuple[str, Entrante | EcoApp | EstadoEntrega]] = [("entrante", m) for m in lectura.entrantes]
     pendientes += [("eco", e) for e in lectura.ecos]
+    pendientes += [("estado", e) for e in lectura.estados]
     for clase, item in pendientes:
         try:
-            guardado = guardar_entrante(sesion, item) if clase == "entrante" else guardar_eco(sesion, item)  # type: ignore[arg-type]
+            if isinstance(item, Entrante):
+                guardado = guardar_entrante(sesion, item)
+            elif isinstance(item, EcoApp):
+                guardado = guardar_eco(sesion, item)
+            else:
+                guardado = Guardado("guardado" if guardar_estado(sesion, item) else "sin_mensaje")
             sesion.commit()
         except Exception:
             sesion.rollback()

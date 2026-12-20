@@ -287,7 +287,7 @@ def test_anuncio_queda_en_la_conversacion(sesion, linea):
 
 def test_historial_y_estados_no_se_guardan(sesion, linea):
     antes = cuenta(sesion, "mensaje")
-    assert recibir(sesion, M.historial(), M.estado("wamid.X")) == {"ignorado_campo:history": 1, "ignorado_estados": 1}
+    assert recibir(sesion, M.historial(), M.estado("wamid.X")) == {"ignorado_campo:history": 1, "estado_sin_mensaje": 1}
     assert cuenta(sesion, "mensaje") == antes
 
 

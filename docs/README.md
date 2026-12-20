@@ -16,6 +16,7 @@ Documentos de diseño del CRM de la unidad de Marketing y Telemarketing. Se nume
 | Guía | [Conectar WhatsApp con el número de prueba de Meta](guias/conectar-whatsapp.md) | v1 | Paso a paso de T-07: app en Meta, `.env`, primer mensaje, túnel y webhook |
 | Guía | [Evidencia automatizada de T-12](guias/aceptacion-t12-docker.md) | Ejecutada | Suite aislada de Docker, pruebas de esquema y compilación web |
 | Guía | [Validación real de T-12](guias/validacion-t12-meta.md) | Aprobada | Prueba privada de persistencia con un remitente autorizado |
+| Guía | [Envío de WhatsApp](guias/envio-whatsapp.md) | T-13 | API de respuesta, estados de entrega y comprobación real |
 
 ## Convenciones
 

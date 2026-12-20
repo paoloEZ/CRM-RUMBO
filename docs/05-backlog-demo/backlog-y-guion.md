@@ -12,13 +12,13 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 
 | Concepto | Valor |
 |---|---|
-| En `main` al 18 de diciembre | 10 tareas (T-01 a T-09 y T-12). Las primeras nueve sumaban 19,5 h en la estimación histórica |
+| En `main` tras T-13 | 11 tareas (T-01 a T-09, T-12 y T-13). Las primeras nueve sumaban 19,5 h en la estimación histórica |
 | T-12 | Integrada por el PR #18 y con prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
 | Frente A, comunicaciones y atención | 11 tareas, 35,5 h |
 | Frente B, datos y reportes | 5 tareas, 16 h |
 | Preparación y ensayos | T-27 y T-28, 5 h |
 | Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
-| Pendiente tras T-12 | **18 tareas, 56,5 h-persona** |
+| Pendiente tras T-13 | **17 tareas, 52,5 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. La brecha es de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
@@ -47,7 +47,7 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-12 ✅ | WhatsApp | Recepción de mensajes | Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
 | T-25 | Administración | Parámetros y usuarios | Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla | HU-34, HU-35 | 1,5 | T-05 |
 | T-34 | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
-| T-13 | WhatsApp | Envío de mensajes | Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
+| T-13 ✅ | WhatsApp | Envío de mensajes | Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
 | T-15 | Asignación | Motor de asignación | Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; pruebas simultáneas en PostgreSQL para proteger el tope y evitar dobles asignaciones | RN-01 a RN-04, RN-07, RN-80, RN-81 | 7 | T-08, T-12, T-25 |
 | T-16 | Asignación | Temporizadores | Reasignación por primera respuesta vencida y cierre a las 72 h; tarea cada minuto | RN-05, RN-15 | 2,5 | T-15 |
 | T-17 | Bandeja | Tiempo real | WebSocket para mensajes nuevos y asignaciones | HU-04, RNF-03 | 2 | T-12, T-15 |
@@ -92,7 +92,7 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 ### Dependencias y trabajo en paralelo
 
 - **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-12 quedan 33 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
-- **Frente A:** T-25 habilita el ajuste del desborde para T-15. T-13 y T-15 pueden avanzar en paralelo tras T-12, coordinando cómo se registran la primera respuesta y los cambios de estado. T-16 y T-17 parten del motor de asignación. T-18 reúne envío, asignación y actualizaciones. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y compartirá con T-15 el contrato de disponibilidad. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
+- **Frente A:** T-25 habilita el ajuste del desborde para T-15. T-13 ya registra la primera respuesta y los cambios de estado. T-15 debe conservar ese comportamiento al incorporar el motor de asignación. T-16 y T-17 parten del motor de asignación. T-18 reúne envío, asignación y actualizaciones. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y compartirá con T-15 el contrato de disponibilidad. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
 - **Frente B:** conviene preparar T-34 y los contratos, muestras ficticias y casos de T-10 en paralelo con la revisión de T-12. Tras aprobar esta primera entrega, usar una rama y un worktree propios desde `main`, con archivos de importación, catálogos y pruebas propios. Si hace falta cambiar el esquema, agregar una migración nueva. T-10 requiere T-34 y RN-30. T-11 puede preparar lector y casos de coincidencia en paralelo, pero su aceptación necesita T-10 y las etapas de T-20. T-23 puede preparar vistas y permisos de Metabase mientras llega T-11 y se verifican los eventos de atención del frente A. T-26 se cierra al comprobar los dos flujos de importación.
 - **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
 

@@ -40,6 +40,8 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-09 | Normalización de teléfonos RN-30 (`backend/app/nucleo/telefonos.py`, 34 pruebas) |
 | T-12 | Recepción, persistencia, deduplicación y ecos de WhatsApp. Integrada por el PR #18, que reemplaza al #16 |
 
+| T-13 | Envío de texto e imagen, ventana de 24 h y seguimiento de entrega. Integrada por el PR #20 con [prueba real aprobada](docs/guias/envio-whatsapp.md#resultado-de-la-prueba-real) |
+
 ### Evidencia de T-12
 
 Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md) y [resultado de la prueba real con un remitente autorizado](docs/guias/validacion-t12-meta.md).
@@ -48,13 +50,12 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
-| T-13 Envío de mensajes | 4 | API de texto e imagen en la rama `t-13-envio`. Usa el BSUID o el teléfono del último entrante, guarda el `wamid`, aplica RN-13 y RN-16 y actualiza la entrega por webhook. Ver [guía de envío](docs/guias/envio-whatsapp.md). Prueba real de texto e imagen aprobada. Integración pendiente de aprobación en el PR #20. |
 | T-17 Tiempo real | 2 | WebSocket (`/ws`, el proxy de Vite ya lo reenvía) para mensajes nuevos y asignaciones. `procesar()` en `recepcion.py` devuelve qué se guardó: es el punto para avisar. |
 | T-25 Parámetros y usuarios | 1,5 | Los usuarios ya se crean por script (T-05). Falta un script para cambiar parámetros, incluido el **desborde (arranca apagado)**. |
 | T-15 Motor de asignación | 7 | RN-01 a RN-04, RN-07, RN-80, RN-81. Equipo de la sede primero (pareja en `usuario_sede`), rotación con tope, cola por sede, continuidad y desborde según parámetro. Historial en `conversacion_asignacion`. Probar dos casos con PostgreSQL real, dos transacciones independientes y un punto de sincronización. Dos intentos sobre la misma conversación deben producir una sola asignación y un solo registro de historial. Con un operador elegible a un cupo del tope y el desborde apagado, dos conversaciones simultáneas deben dejar una asignada y otra en cola. Comprobar el estado y el historial tras confirmar ambas transacciones. Engancharlo cuando `guardar_entrante` abre una conversación nueva. |
 | T-16, T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
-El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-12, quedan 56,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
+El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-13, quedan 52,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
 
 ## 4. Dónde está cada cosa
 

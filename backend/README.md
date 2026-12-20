@@ -87,6 +87,22 @@ docker compose exec backend python scripts/crear_usuarios_prueba.py
 
 Crea 8 operadores (`funcionario1@rumbo.test` a `funcionario8@rumbo.test`, con los nombres "Funcionario 1" a "Funcionario 8" del formato del informe diario), 2 administradoras (`administradora1@`, `administradora2@`) y un administrador técnico (`admin@rumbo.test`). Genera una contraseña al azar y la muestra una sola vez; con `--contrasena "..."` se elige. Al final asigna las parejas por sede. No corre en producción.
 
+## Parámetros de atención (T-25)
+
+El script requiere una administradora o un administrador técnico activo. Pide la contraseña en la terminal y registra cada cambio efectivo en la bitácora. En la demo se pueden cambiar los parámetros de asignación y el cierre por inactividad. El desborde empieza apagado.
+
+Ejecutar desde el repositorio con Docker levantado. Usa los usuarios ficticios creados por `crear_usuarios_prueba.py` para el ensayo:
+
+```powershell
+docker compose exec backend python scripts/configurar_parametros.py --usuario administradora1@rumbo.test listar
+docker compose exec backend python scripts/configurar_parametros.py --usuario administradora1@rumbo.test cambiar asignacion.desborde_activo true
+docker compose exec backend python scripts/configurar_parametros.py --usuario administradora1@rumbo.test cambiar asignacion.desborde_activo false
+docker compose exec backend python scripts/configurar_parametros.py --usuario administradora1@rumbo.test cambiar asignacion.primera_respuesta_min 1
+docker compose exec backend python scripts/configurar_parametros.py --usuario administradora1@rumbo.test cambiar asignacion.primera_respuesta_min 10
+```
+
+Los valores usan sintaxis JSON: `true`, `false` o un número entero según la clave. Usa una terminal interactiva para ingresar la contraseña. En proyectos Compose aislados, agrega el mismo nombre de proyecto y archivo de entorno que usaste para iniciarlos.
+
 ## Catálogos provisionales
 
 Al arrancar con la base vacía, el backend carga los catálogos de `semillas/catalogos_provisionales.json` (T-08):

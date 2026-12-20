@@ -18,7 +18,7 @@ La respuesta local `201` incluye el ID interno y el estado del mensaje creado. `
 
 Si aparece `131030`, verifica en **Configuración de la API** de Meta que el celular figure como destinatario autorizado del número de prueba seleccionado.
 
-## Comprobación real pendiente para el PR
+## Procedimiento de prueba real
 
 Desde el worktree de T-13, prepara un proyecto y volumen nuevos con los pasos de [validación real de T-12](validacion-t12-meta.md). Usa `.env.t13-meta`, nombre de proyecto con prefijo `rumbo-t13-meta-` y puertos locales libres. Conserva en la misma sesión de PowerShell el arreglo `$rumboMetaCompose` con esos parámetros. Registra la línea de prueba y confirma el callback. Luego envía `RUMBO T13 entrada de prueba` una sola vez desde el dispositivo autorizado.
 
@@ -78,7 +78,18 @@ Comprueba que llegan el texto y la imagen al dispositivo autorizado. Verifica lo
 
 ## Incidencia del primer envío real
 
-Meta rechazó el primer texto con `131030` cuando el CRM usó el BSUID. El mensaje quedó registrado como `fallido` sin identificador de Meta. La línea de prueba y su configuración coincidían y el webhook había entregado también un teléfono. El ajuste usa ese teléfono para la selección de destinatarios en la línea de prueba. La repetición del envío real queda pendiente.
+Meta rechazó el primer texto con `131030` cuando el CRM usó el BSUID. El mensaje quedó registrado como `fallido` sin identificador de Meta. La línea de prueba y su configuración coincidían y el webhook había entregado también un teléfono. El ajuste usa ese teléfono para la selección de destinatarios en la línea de prueba. La repetición del envío real con el ajuste se completó con éxito.
+
+## Resultado de la prueba real
+
+Paolo probó el commit `f364b19` con la línea y el dispositivo de WhatsApp autorizados, en un proyecto Docker dedicado. Envió un texto y una imagen PNG ficticia desde el endpoint de T-13. Confirmó que ambos se veían en WhatsApp y que la consulta de PostgreSQL devolvía el siguiente resultado.
+
+| Mensaje | Estado registrado en PostgreSQL | Visible en el dispositivo |
+|---|---|---|
+| Texto | `entregado` | Sí |
+| Imagen | `entregado` | Sí |
+
+**Resultado: prueba real aprobada.**
 
 ## Aceptación automatizada
 

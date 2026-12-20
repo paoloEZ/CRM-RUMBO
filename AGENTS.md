@@ -39,7 +39,6 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-08 | Catálogos provisionales: 8 sedes, carreras, periodo 1/2027, parejas por sede (`scripts/cargar_catalogos.py`) |
 | T-09 | Normalización de teléfonos RN-30 (`backend/app/nucleo/telefonos.py`, 34 pruebas) |
 | T-12 | Recepción, persistencia, deduplicación y ecos de WhatsApp. Integrada por el PR #18, que reemplaza al #16 |
-
 | T-13 | Envío de texto e imagen, ventana de 24 h y seguimiento de entrega. Integrada por el PR #20 con [prueba real aprobada](docs/guias/envio-whatsapp.md#resultado-de-la-prueba-real) |
 
 ### Evidencia de T-12

@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.canales.meta import webhook as webhook_meta
 from app.modulos.bandeja import envio as envio_bandeja
-from app.modulos.bandeja import temporizadores
+from app.modulos.bandeja import temporizadores, tiempo_real
 from app.nucleo import autenticacion, salud
 from app.nucleo.bd import cerrar_motor
 from app.nucleo.config import Config, obtener_config
@@ -42,8 +42,11 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     configurar_logs(config.log_formato, config.log_nivel)
 
     @asynccontextmanager
-    async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    async def ciclo_de_vida(servidor: FastAPI) -> AsyncIterator[None]:
+        avisos = tiempo_real.AvisosBandeja()
+        servidor.state.avisos_bandeja = avisos
         registro.info("backend iniciado", extra={"datos": {"version": __version__, "entorno": config.entorno}})
+        escucha = asyncio.create_task(avisos.escuchar(config.database_url))
         detener = asyncio.Event()
         tarea = None
         if config.entorno != "pruebas":
@@ -54,6 +57,9 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
             if tarea is not None:
                 detener.set()
                 await tarea
+            escucha.cancel()
+            with suppress(asyncio.CancelledError):
+                await escucha
             cerrar_motor()
             registro.info("backend detenido")
 
@@ -71,6 +77,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.include_router(autenticacion.router)
     aplicacion.include_router(webhook_meta.router)
     aplicacion.include_router(envio_bandeja.router)
+    aplicacion.include_router(tiempo_real.router)
     return aplicacion
 
 

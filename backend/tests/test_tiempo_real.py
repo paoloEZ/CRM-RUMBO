@@ -1,0 +1,146 @@
+"""Recepción de avisos privados, confirmados en PostgreSQL (T-17)."""
+
+import json
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx2")
+pytest.importorskip("psycopg")
+pytest.importorskip("sqlalchemy")
+
+from fastapi.testclient import TestClient  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
+from starlette.websockets import WebSocketDisconnect  # noqa: E402
+
+from app.canales.meta import webhook  # noqa: E402
+from app.canales.meta.firma import firma_esperada  # noqa: E402
+from app.main import app  # noqa: E402
+from app.modulos.bandeja.tiempo_real import notificar_entrada  # noqa: E402
+from app.nucleo.autenticacion import COOKIE  # noqa: E402
+from app.nucleo.config import obtener_config  # noqa: E402
+from app.nucleo.tokens import crear_token  # noqa: E402
+from tests import muestras_meta  # noqa: E402
+
+ORIGEN = {"Origin": "http://testserver"}
+
+
+@pytest.fixture
+def bandeja_confirmada():
+    """Filas sintéticas visibles para el webhook, el socket y sus conexiones independientes."""
+    try:
+        motor = create_engine(obtener_config().database_url, poolclass=NullPool)
+        with motor.connect():
+            pass
+    except OperationalError:
+        pytest.skip("no hay base de datos disponible")
+
+    etiqueta = uuid4().hex
+    linea_externa = f"T17-{etiqueta}"
+    with Session(motor) as sesion, sesion.begin():
+        uid = sesion.execute(
+            text(
+                "INSERT INTO usuario (nombre, email, hash_contrasena, rol) "
+                "VALUES ('Operador de prueba', :correo, 'x', 'operador') RETURNING id"
+            ),
+            {"correo": f"t17-{etiqueta}@rumbo.test"},
+        ).scalar_one()
+        linea = sesion.execute(
+            text(
+                "INSERT INTO linea (canal, nombre, externo_id, es_prueba) "
+                "VALUES ('whatsapp', 'Línea ficticia', :externo, true) RETURNING id"
+            ),
+            {"externo": linea_externa},
+        ).scalar_one()
+        contacto = sesion.execute(text("INSERT INTO contacto DEFAULT VALUES RETURNING id")).scalar_one()
+        sesion.execute(
+            text(
+                "INSERT INTO contacto_identidad (contacto_id, canal, externo_id) "
+                "VALUES (:contacto, 'whatsapp', :etiqueta)"
+            ),
+            {"contacto": contacto, "etiqueta": etiqueta},
+        )
+        cid = sesion.execute(
+            text(
+                "INSERT INTO conversacion (contacto_id, linea_id, operador_id, estado) "
+                "VALUES (:contacto, :linea, :operador, 'asignada') RETURNING id"
+            ),
+            {"contacto": contacto, "linea": linea, "operador": uid},
+        ).scalar_one()
+    try:
+        yield motor, uid, cid, linea_externa, etiqueta
+    finally:
+        with Session(motor) as sesion, sesion.begin():
+            sesion.execute(text("DELETE FROM mensaje WHERE conversacion_id = :id"), {"id": cid})
+            sesion.execute(text("DELETE FROM conversacion WHERE id = :id"), {"id": cid})
+            sesion.execute(text("DELETE FROM contacto_identidad WHERE contacto_id = :id"), {"id": contacto})
+            sesion.execute(text("DELETE FROM contacto WHERE id = :id"), {"id": contacto})
+            sesion.execute(text("DELETE FROM linea WHERE id = :id"), {"id": linea})
+            sesion.execute(text("DELETE FROM usuario WHERE id = :id"), {"id": uid})
+
+
+def poner_cookie(cliente, uid):
+    secreto = obtener_config().secreto_sesion.get_secret_value()
+    cliente.cookies.set(COOKIE, crear_token(uid, "operador", datetime.now(UTC), timedelta(minutes=5), secreto))
+
+
+def test_websocket_rechaza_conexion_sin_sesion():
+    with TestClient(app) as cliente, pytest.raises(WebSocketDisconnect) as error:
+        with cliente.websocket_connect("/ws", headers=ORIGEN):
+            pytest.fail("aceptó una conexión sin sesión")
+    assert error.value.code == 1008
+
+
+def test_websocket_rechaza_otro_origen_aunque_la_sesion_sea_valida(bandeja_confirmada):
+    _, uid, _, _, _ = bandeja_confirmada
+    with TestClient(app) as cliente, pytest.raises(WebSocketDisconnect) as error:
+        poner_cookie(cliente, uid)
+        with cliente.websocket_connect("/ws", headers={"Origin": "https://otro.example.test"}):
+            pytest.fail("aceptó un origen distinto")
+    assert error.value.code == 1008
+
+
+def test_avisa_solo_tras_confirmar_y_al_operador_del_entrante(bandeja_confirmada, monkeypatch):
+    motor, uid, cid, linea_externa, etiqueta = bandeja_confirmada
+    secreto = "firma-sintetica-t17"
+    config = obtener_config().model_copy(update={"meta_app_secret": SecretStr(secreto)})
+    monkeypatch.setattr(webhook, "obtener_config", lambda: config)
+
+    with ThreadPoolExecutor(max_workers=1) as hilos, TestClient(app) as cliente:
+        poner_cookie(cliente, uid)
+        with cliente.websocket_connect("/ws", headers=ORIGEN) as socket:
+            mensaje = hilos.submit(socket.receive_json)
+            with Session(motor) as sesion:
+                notificar_entrada(sesion, cid)
+                sesion.rollback()
+                sesion.execute(text("SELECT pg_notify('rumbo_mensajes', :destino)"), {"destino": str(uid + 10000)})
+                sesion.commit()
+
+            with pytest.raises(TimeoutError):
+                mensaje.result(timeout=0.25)
+
+            evento = muestras_meta.mensaje(
+                f"wamid.T17.{etiqueta}", bsuid=etiqueta, telefono=None, momento=int(datetime.now(UTC).timestamp())
+            )
+            evento["entry"][0]["changes"][0]["value"]["metadata"]["phone_number_id"] = linea_externa
+            cuerpo = json.dumps(evento).encode()
+            respuesta = cliente.post(
+                "/webhooks/meta", content=cuerpo, headers={"X-Hub-Signature-256": firma_esperada(cuerpo, secreto)}
+            )
+            assert respuesta.status_code == 200
+            assert mensaje.result(timeout=4) == {"tipo": "mensaje_nuevo"}
+
+            with Session(motor) as sesion:
+                assert (
+                    sesion.execute(
+                        text("SELECT count(*) FROM mensaje WHERE conversacion_id = :id"), {"id": cid}
+                    ).scalar_one()
+                    == 1
+                )

@@ -212,6 +212,20 @@ Cuando termines, puedes detener los contenedores y conservar el volumen aislado.
 docker @rumboT16Compose stop backend db
 ~~~
 
+## Avisos en tiempo real (T-17)
+
+El primer avance de T-17 conecta `/ws` con la recepción de WhatsApp. El WebSocket acepta sesiones vigentes de operadores y administradoras del mismo origen. Cuando se guarda un mensaje entrante, PostgreSQL entrega el aviso al operador asignado después de confirmar la transacción. El aviso `{"tipo":"mensaje_nuevo"}` permite actualizar la bandeja y contiene solo el tipo de evento.
+
+En Docker aislado pasaron las tres pruebas focalizadas y las 177 del backend con advertencias tratadas como errores. La prueba con PostgreSQL comprueba que una reversión y un aviso dirigido a otro usuario quedan fuera de la conexión, y que el webhook confirmado sí entrega el aviso.
+
+Usa los argumentos de tu proyecto Compose aislado en `$rumboT17Compose` para repetir las pruebas focalizadas.
+
+~~~powershell
+docker @rumboT17Compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_tiempo_real.py
+~~~
+
+Quedan por conectar los avisos de asignación, reasignación y cierre a sus transacciones. El consumo del WebSocket desde la bandeja y la validación del tiempo hasta la pantalla se completarán con la interfaz.
+
 ## Catálogos provisionales
 
 Al arrancar con la base vacía, el backend carga los catálogos de `semillas/catalogos_provisionales.json` (T-08):

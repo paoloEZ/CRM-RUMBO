@@ -51,7 +51,7 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
-| T-16 Temporizadores | 2,5 | RN-05 y RN-15. Vencimiento de la primera respuesta en minutos hábiles, reasignación con prioridad y exclusión del operador anterior, y cierre por inactividad. Usar el bloqueo de reparto de T-15. |
+| T-16 Temporizadores | 2,5 | Implementación en la rama `t-16-temporizadores`. Vencimiento en horario hábil, exclusión del operador anterior, reparto durante el horario y cierre por inactividad cada minuto. La migración `0002` conserva la exclusión entre ciclos. Pendiente de integrar. |
 | T-17 Tiempo real | 2 | WebSocket (`/ws`, el proxy de Vite ya lo reenvía) para mensajes nuevos y asignaciones. `procesar()` en `recepcion.py` devuelve qué se guardó: es el punto para avisar. |
 | T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 

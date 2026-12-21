@@ -1,11 +1,13 @@
 """Asignación automática de conversaciones (T-15)."""
 
+from collections import deque
 from datetime import UTC, datetime
 
 from sqlalchemy import text
 from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session
 
+from app.modulos.bandeja.horario import en_horario, vencimiento_en_horario
 from app.nucleo.config import obtener_config
 
 _ELEGIBLES = """
@@ -25,22 +27,6 @@ _ELEGIBLES = """
 """
 
 
-def en_horario(sesion: Session, momento: datetime) -> bool:
-    """Comprueba una franja de atención humana en la zona del entorno."""
-    local = momento.astimezone(obtener_config().zona)
-    return sesion.execute(
-        text(
-            """
-            SELECT EXISTS (
-                SELECT 1 FROM horario_atencion
-                WHERE dia_semana = :dia AND hora_inicio <= :hora AND hora_fin > :hora
-            ) AND NOT EXISTS (SELECT 1 FROM feriado WHERE fecha = :fecha)
-            """
-        ),
-        {"dia": local.isoweekday(), "hora": local.time(), "fecha": local.date()},
-    ).scalar_one()
-
-
 def bloquear_reparto(sesion: Session) -> None:
     """Toma el candado antes de cambiar disponibilidad y llamar al reparto en la misma transacción."""
     # La decisión se toma después del commit anterior para ver la carga y la rotación al día.
@@ -55,7 +41,7 @@ def _parametros(sesion: Session) -> dict:
                 """
                 SELECT clave, valor FROM parametro
                 WHERE clave IN ('asignacion.tope_por_operador', 'asignacion.continuidad_dias',
-                                'asignacion.desborde_activo')
+                                'asignacion.desborde_activo', 'asignacion.primera_respuesta_min')
                 """
             )
         )
@@ -64,9 +50,7 @@ def _parametros(sesion: Session) -> dict:
     )
 
 
-def _elegir_operador(
-    sesion: Session, contacto_id: int, sede_id: int | None, ahora: datetime, parametros: dict
-) -> Row | None:
+def _elegir_operador(sesion: Session, conversacion: Row, ahora: datetime, parametros: dict) -> Row | None:
     return sesion.execute(
         text(
             f"""
@@ -103,14 +87,15 @@ def _elegir_operador(
                             WHEN preferencia = 2 THEN 'rotacion'
                             ELSE 'desborde' END AS motivo
             FROM candidatos
-            WHERE preferencia < 3 OR :desborde
+            WHERE (preferencia < 3 OR :desborde) AND id IS DISTINCT FROM CAST(:excluido AS integer)
             ORDER BY preferencia, ultima_asignacion_en NULLS FIRST, carga, id
             LIMIT 1
             """
         ),
         {
-            "contacto": contacto_id,
-            "sede": sede_id,
+            "contacto": conversacion.contacto_id,
+            "sede": conversacion.sede_id,
+            "excluido": conversacion.operador_excluido_id,
             "ahora": ahora,
             "fecha": ahora.astimezone(obtener_config().zona).date(),
             "tope": parametros["asignacion.tope_por_operador"],
@@ -120,12 +105,17 @@ def _elegir_operador(
     ).one_or_none()
 
 
-def _registrar(sesion: Session, conversacion_id: int, operador_id: int, motivo: str, ahora: datetime) -> None:
-    datos = {"id": conversacion_id, "operador": operador_id, "motivo": motivo, "ahora": ahora}
+def _registrar(
+    sesion: Session, conversacion_id: int, operador_id: int, motivo: str, ahora: datetime, minutos: int
+) -> None:
+    vence = vencimiento_en_horario(sesion, ahora, minutos)
+    datos = {"id": conversacion_id, "operador": operador_id, "motivo": motivo, "ahora": ahora, "vence": vence}
     sesion.execute(
         text(
             """
-            UPDATE conversacion SET estado = 'asignada', operador_id = :operador, asignada_en = :ahora
+            UPDATE conversacion SET estado = 'asignada', operador_id = :operador, asignada_en = :ahora,
+                operador_excluido_id = NULL,
+                primera_respuesta_vence_en = CASE WHEN primera_respuesta_en IS NULL THEN CAST(:vence AS timestamptz) END
             WHERE id = :id
             """
         ),
@@ -155,7 +145,7 @@ def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: dateti
     conversacion = sesion.execute(
         text(
             """
-            SELECT c.contacto_id, coalesce(l.sede_id, ld.sede_id) AS sede_id
+            SELECT c.contacto_id, c.operador_excluido_id, coalesce(l.sede_id, ld.sede_id) AS sede_id
             FROM conversacion c JOIN linea l ON l.id = c.linea_id
             LEFT JOIN lead ld ON ld.id = c.lead_id
             WHERE c.id = :id AND c.estado = 'en_cola'
@@ -167,11 +157,13 @@ def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: dateti
     if conversacion is None:
         return None
 
-    operador = _elegir_operador(sesion, conversacion.contacto_id, conversacion.sede_id, ahora, _parametros(sesion))
+    parametros = _parametros(sesion)
+    operador = _elegir_operador(sesion, conversacion, ahora, parametros)
     if operador is None:
         return None
 
-    _registrar(sesion, conversacion_id, operador.id, operador.motivo, ahora)
+    motivo = "reasignacion_tiempo" if conversacion.operador_excluido_id is not None else operador.motivo
+    _registrar(sesion, conversacion_id, operador.id, motivo, ahora, parametros["asignacion.primera_respuesta_min"])
     return operador.id
 
 
@@ -182,12 +174,16 @@ def asignar_siguiente(sesion: Session, operador_id: int, *, ahora: datetime | No
     if not en_horario(sesion, ahora):
         return None
 
-    parametros = _parametros(sesion)
+    return _asignar_siguiente(sesion, operador_id, ahora, _parametros(sesion))
+
+
+def _asignar_siguiente(sesion: Session, operador_id: int, ahora: datetime, parametros: dict) -> int | None:
     siguiente = sesion.execute(
         text(
             f"""
             WITH {_ELEGIBLES}
-            SELECT c.id, CASE WHEN p.propia THEN 'rotacion' ELSE 'desborde' END AS motivo
+            SELECT c.id, CASE WHEN c.operador_excluido_id IS NOT NULL THEN 'reasignacion_tiempo'
+                              WHEN p.propia THEN 'rotacion' ELSE 'desborde' END AS motivo
             FROM conversacion c JOIN linea l ON l.id = c.linea_id
             LEFT JOIN lead ld ON ld.id = c.lead_id
             CROSS JOIN LATERAL (SELECT coalesce(l.sede_id, ld.sede_id) AS sede_id) s
@@ -198,12 +194,14 @@ def asignar_siguiente(sesion: Session, operador_id: int, *, ahora: datetime | No
                     ) AS propia
             ) p
             WHERE c.estado = 'en_cola'
+              AND c.operador_excluido_id IS DISTINCT FROM :operador
               AND EXISTS (SELECT 1 FROM elegibles WHERE id = :operador)
               AND (
                   p.propia OR (
                       :desborde AND NOT EXISTS (
                           SELECT 1 FROM elegibles e
                           JOIN usuario_sede t ON t.usuario_id = e.id WHERE t.sede_id = s.sede_id
+                              AND e.id IS DISTINCT FROM c.operador_excluido_id
                       )
                   )
               )
@@ -222,5 +220,31 @@ def asignar_siguiente(sesion: Session, operador_id: int, *, ahora: datetime | No
     if siguiente is None:
         return None
 
-    _registrar(sesion, siguiente.id, operador_id, siguiente.motivo, ahora)
+    _registrar(
+        sesion, siguiente.id, operador_id, siguiente.motivo, ahora, parametros["asignacion.primera_respuesta_min"]
+    )
     return siguiente.id
+
+
+def repartir_cola(sesion: Session, *, ahora: datetime) -> int:
+    """Reparte un lote por RN-07 cuando hay atención, incluso al reabrir una franja."""
+    bloquear_reparto(sesion)
+    if not en_horario(sesion, ahora):
+        return 0
+    if not sesion.execute(text("SELECT EXISTS (SELECT 1 FROM conversacion WHERE estado = 'en_cola')")).scalar_one():
+        return 0
+
+    parametros = _parametros(sesion)
+    operadores = deque(
+        sesion.execute(
+            text(f"WITH {_ELEGIBLES} SELECT id FROM elegibles ORDER BY ultima_asignacion_en NULLS FIRST, carga, id"),
+            {"ahora": ahora, "tope": parametros["asignacion.tope_por_operador"]},
+        ).scalars()
+    )
+    asignadas = 0
+    while operadores and asignadas < 100:
+        operador = operadores.popleft()
+        if _asignar_siguiente(sesion, operador, ahora, parametros) is not None:
+            asignadas += 1
+            operadores.append(operador)
+    return asignadas

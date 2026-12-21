@@ -277,16 +277,18 @@ FOR UPDATE OF cv SKIP LOCKED;
 ```sql
 -- RN-05: primera respuesta vencida → vuelve a la cola
 SELECT id, operador_id FROM crm.conversacion
-WHERE estado = 'asignada' AND primera_respuesta_vence_en < now();
+WHERE estado = 'asignada' AND primera_respuesta_en IS NULL AND primera_respuesta_vence_en <= now();
 
 -- RN-15: 72 h sin respuesta del prospecto → cerrar como sin_respuesta
 SELECT id FROM crm.conversacion
 WHERE estado = 'esperando_prospecto'
-  AND ultimo_entrante_en < now() - interval '72 hours';
+  AND ultimo_entrante_en <= now() - interval '72 hours';
 
 -- RN-52: derivaciones vencidas
 SELECT id FROM crm.derivacion WHERE estado = 'enviada' AND vence_en < now();
 ```
+
+El plazo de primera respuesta se calcula con las franjas y los feriados vigentes al asignar. La migración `0002` del backend añade `conversacion.operador_excluido_id` para excluir al anterior hasta la siguiente asignación registrada. El plazo de 72 horas para el cierre es el valor inicial de `cierre.inactividad_horas`.
 
 Cada una usa un índice parcial pensado para ella (`ix_conversacion_vence`, `ix_conversacion_inactiva`, `ix_derivacion_pendiente`).
 

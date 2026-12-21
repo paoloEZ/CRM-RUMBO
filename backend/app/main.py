@@ -7,6 +7,7 @@ errores 500 lleven su identificador de solicitud. Uvicorn sirve `app.main:app`.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -17,6 +18,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.canales.meta import webhook as webhook_meta
 from app.modulos.bandeja import envio as envio_bandeja
+from app.modulos.bandeja import temporizadores
 from app.nucleo import autenticacion, salud
 from app.nucleo.bd import cerrar_motor
 from app.nucleo.config import Config, obtener_config
@@ -42,9 +44,18 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
         registro.info("backend iniciado", extra={"datos": {"version": __version__, "entorno": config.entorno}})
-        yield
-        cerrar_motor()
-        registro.info("backend detenido")
+        detener = asyncio.Event()
+        tarea = None
+        if config.entorno != "pruebas":
+            tarea = asyncio.create_task(temporizadores.programar(detener))
+        try:
+            yield
+        finally:
+            if tarea is not None:
+                detener.set()
+                await tarea
+            cerrar_motor()
+            registro.info("backend detenido")
 
     aplicacion = FastAPI(
         title="Rumbo CRM",

@@ -149,15 +149,68 @@ docker @rumboT15Compose stop backend db
 
 ## Temporizadores (T-16)
 
-El primer avance implementa el cierre por inactividad (RN-15). `cerrar_por_inactividad(sesion)` usa `cierre.inactividad_horas`, cuyo valor inicial es 72 horas, y reutiliza el bloqueo de reparto de T-15. Cierra las conversaciones en espera del prospecto con motivo `sin_respuesta`, termina su asignación vigente y mueve el lead activo a `en_espera` con historial. El llamador confirma todos los cambios en una sola transacción.
+El plazo de primera respuesta empieza al asignar la conversación y usa `asignacion.primera_respuesta_min`. Solo cuenta el tiempo de atención de las franjas vigentes y omite feriados. El primer ciclo calcula también los plazos que quedaron sin registrar en asignaciones de una versión anterior.
 
-En Docker aislado pasaron las tres pruebas focalizadas y las 166 del backend con advertencias tratadas como errores. Para repetir las focalizadas, reutiliza en $rumboT16Compose los argumentos del proyecto Compose aislado con el que levantaste los contenedores de prueba.
+Cuando vence una asignación sin respuesta humana, la conversación vuelve a la cola con prioridad alta. La migración `0002` añade `operador_excluido_id` para conservar la exclusión entre ciclos. El motor la aplica tanto en las asignaciones individuales como al repartir la cola y la limpia cuando se asigna a otro operador. El historial registra el vencimiento y la reasignación.
+
+El backend ejecuta un ciclo al arrancar y luego cada minuto. Reparte la cola durante las franjas de atención y así recupera el reparto al abrir, incluso si arrancó con el horario abierto. El ciclo cierra además por inactividad según `cierre.inactividad_horas` (72 horas por defecto). Registra el fin de la asignación y el cambio del lead activo a `en_espera` en la misma transacción. Si un ciclo falla, el backend vuelve a intentarlo al siguiente minuto.
+
+### Validación de T-16 en Docker
+
+Ejecuta desde el worktree de T-16 en PowerShell. El proyecto es independiente y usa solo los valores ficticios de `.env.example`. El entorno `pruebas` mantiene inactiva la tarea automática para que los casos controlen el reloj.
 
 ~~~powershell
-docker @rumboT16Compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_temporizadores.py
+foreach ($rumboLinea in Get-Content -LiteralPath .env.example) {
+    if ($rumboLinea -match '^([A-Z][A-Z_0-9]*)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+    }
+}
+foreach ($rumboVariable in @(
+    'META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_WHATSAPP_TOKEN',
+    'META_WHATSAPP_PHONE_NUMBER_ID', 'GEMINI_API_KEY',
+    'COMPOSE_PROFILES', 'COMPOSE_ENV_FILES'
+)) {
+    [Environment]::SetEnvironmentVariable($rumboVariable, $null, 'Process')
+}
+$env:COMPOSE_DISABLE_ENV_FILE = '1'
+$env:ENTORNO = 'pruebas'
+$env:DB_PORT = '15454'
+$env:BACKEND_PORT = '18054'
+$rumboT16Proyecto = 'rumbo-t16-manual-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$rumboT16Compose = @('compose', '-p', $rumboT16Proyecto, '--env-file', '.env.example', '-f', 'compose.yaml')
+docker @rumboT16Compose up -d --build --wait --wait-timeout 120 db backend
+if ($LASTEXITCODE -ne 0) { throw 'Docker no pudo iniciar el entorno de T-16.' }
 ~~~
 
-Para completar T-16 quedan el cálculo del plazo de primera respuesta en horario hábil, la reasignación que excluye al operador anterior, el reparto al abrir el horario y la ejecución programada cada minuto. El servicio de cierre ya se puede invocar en una transacción desde esa futura tarea.
+~~~powershell
+docker @rumboT16Compose exec -T backend alembic current
+docker @rumboT16Compose exec -T backend pytest -vv -W error tests/test_temporizadores.py
+~~~
+
+Alembic debe mostrar `0002 (head)`. El resultado focalizado esperado es `11 passed`. Las pruebas usan PostgreSQL real y verifican el cálculo hábil, la exclusión persistente, la apertura de turno, la ejecución periódica y el cierre por inactividad.
+
+La aceptación automatizada en Docker obtuvo 174 pruebas del backend y seis grupos SQL aprobados, con advertencias de pytest tratadas como errores. También pasaron Ruff y la comprobación de formato.
+
+Para comprobar también la cadencia del backend, activa la tarea en el mismo proyecto aislado y filtra los registros después de un minuto.
+
+~~~powershell
+$env:ENTORNO = 'desarrollo'
+$env:LOG_FORMATO = 'json'
+$env:LOG_NIVEL = 'DEBUG'
+docker @rumboT16Compose up -d --wait --wait-timeout 120 --force-recreate backend
+if ($LASTEXITCODE -ne 0) { throw 'Docker no pudo iniciar el temporizador de T-16.' }
+Start-Sleep -Seconds 60
+docker @rumboT16Compose logs --no-color --since 2m backend |
+    Select-String -SimpleMatch 'ciclo de temporizadores'
+~~~
+
+Deben aparecer dos ciclos separados por aproximadamente un minuto. En la comprobación de referencia se actualizó desde `0001` con una conversación ficticia existente. El primer ciclo la cerró como `sin_respuesta` y terminó su historial de asignación. El segundo ciclo conservó ese resultado.
+
+Cuando termines, puedes detener los contenedores y conservar el volumen aislado.
+
+~~~powershell
+docker @rumboT16Compose stop backend db
+~~~
 
 ## Catálogos provisionales
 

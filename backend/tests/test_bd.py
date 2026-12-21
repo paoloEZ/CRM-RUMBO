@@ -20,13 +20,15 @@ def estado():
 
 
 def test_version_del_esquema(estado):
-    assert estado == {"base": "ok", "version_esquema": "0001"}
+    assert estado == {"base": "ok", "version_esquema": "0002"}
 
 
 def test_sesion_como_crm_app(estado):
     sesion = next(bd.obtener_sesion())
     try:
-        usuario, ruta, zona = sesion.execute(text("SELECT current_user, current_setting('search_path'), current_setting('TimeZone')")).one()
+        usuario, ruta, zona = sesion.execute(
+            text("SELECT current_user, current_setting('search_path'), current_setting('TimeZone')")
+        ).one()
         assert usuario == "crm_app"
         assert ruta.startswith("crm")
         assert zona == "UTC"

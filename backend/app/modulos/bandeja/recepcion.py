@@ -34,7 +34,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
-from app.modulos.bandeja.asignacion import asignar_conversacion, en_horario
+from app.modulos.bandeja.asignacion import asignar_conversacion
+from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.nucleo.telefonos import normalizar_telefono
 

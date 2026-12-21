@@ -37,7 +37,7 @@ services:
     build: ./backend
     restart: unless-stopped
     environment:
-      ENTORNO: desarrollo
+      ENTORNO: ${ENTORNO:-desarrollo}    # en pruebas, desactiva la tarea programada del backend
       DATABASE_URL: postgresql+psycopg://crm_app:${CRM_APP_PASSWORD}@db:5432/crm
       DATABASE_URL_MIGRACIONES: postgresql+psycopg://crm_migraciones:${CRM_MIGRACIONES_PASSWORD}@db:5432/crm
       ZONA_HORARIA: America/La_Paz

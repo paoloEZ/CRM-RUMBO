@@ -18,7 +18,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 
-HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-12", "T-13"}
+HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-12", "T-13", "T-25"}
 
 # (id, épica, título, alcance para la demo, HU/RN, horas, prioridad, depende de, día)
 T = [
@@ -32,7 +32,7 @@ T = [
 ("T-07","Fundaciones","Conexión con Meta","App de Meta, número de prueba de la Cloud API, verificación del webhook, túnel rápido de Cloudflare","HU-36",2,"Imprescindible","T-04","2026-12-05"),
 ("T-09","Datos","Normalización de teléfonos","RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06)","RN-30",2,"Imprescindible","T-04","2026-12-06"),
 ("T-12","WhatsApp","Recepción de mensajes","Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba","RN-12, RN-17, RN-19, RNF-01",2,"Imprescindible","T-07, T-09","2026-12-18"),
-("T-25","Administración","Parámetros y usuarios","Cambio de parámetros (incluido el desborde) y alta de usuarios por script; sin pantalla","HU-34, HU-35",1.5,"Imprescindible","T-05","2026-12-18"),
+("T-25","Administración","Parámetros y usuarios","Cambio de parámetros de asignación y cierre con bitácora, incluido el desborde; alta de usuarios de prueba por script","HU-34, HU-35, RN-81, RN-91",1.5,"Imprescindible","T-05","2026-12-18"),
 ("T-34","Datos","Alias de catálogos","Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación","RN-43",2,"Imprescindible","T-03, T-09","2026-12-18"),
 ("T-13","WhatsApp","Envío de mensajes","Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h","HU-02, HU-10, RN-16",4,"Imprescindible","T-12","2026-12-19"),
 ("T-15","Asignación","Motor de asignación","Equipo de la sede primero, rotación con tope, cola por sede, continuidad y desborde con parámetro; pruebas simultáneas en PostgreSQL para proteger el tope y evitar dobles asignaciones","RN-01 a RN-04, RN-07, RN-80, RN-81",7,"Imprescindible","T-08, T-12, T-25","2026-12-19"),

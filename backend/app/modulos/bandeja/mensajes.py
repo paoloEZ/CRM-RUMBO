@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.canales.meta.envio import detalle_error
 from app.canales.meta.eventos import EstadoEntrega
+from app.modulos.bandeja.asignacion import asignar_siguiente
 
 
 def bloquear_envio_linea(sesion: Session, linea_externa: str) -> None:
@@ -18,20 +19,30 @@ def bloquear_envio_linea(sesion: Session, linea_externa: str) -> None:
 
 
 def registrar_respuesta(sesion: Session, conversacion_id: int, momento: datetime) -> None:
-    """Una respuesta humana cuenta para RN-05 y actualiza el estado según RN-13."""
-    sesion.execute(
+    """Registra la respuesta humana y repone el cupo si pasa a esperar al prospecto."""
+    operador = sesion.execute(
         text(
-            "UPDATE conversacion SET "
-            "primera_respuesta_en = CASE WHEN estado IN ('asignada', 'en_atencion') "
-            "  THEN coalesce(primera_respuesta_en, CAST(:momento AS timestamptz)) ELSE primera_respuesta_en END, "
-            "estado = CASE WHEN estado IN ('asignada', 'en_atencion') "
-            "  AND CAST(:momento AS timestamptz) >= coalesce(ultimo_entrante_en, '-infinity') "
-            "  THEN 'esperando_prospecto' ELSE estado END, "
-            "ultimo_saliente_en = GREATEST(ultimo_saliente_en, CAST(:momento AS timestamptz)) "
-            "WHERE id = :id"
+            """
+            WITH anterior AS (
+                SELECT id, estado FROM conversacion WHERE id = :id FOR UPDATE
+            )
+            UPDATE conversacion c SET
+                primera_respuesta_en = CASE WHEN anterior.estado IN ('asignada', 'en_atencion')
+                    THEN coalesce(c.primera_respuesta_en, CAST(:momento AS timestamptz))
+                    ELSE c.primera_respuesta_en END,
+                estado = CASE WHEN anterior.estado IN ('asignada', 'en_atencion')
+                    AND CAST(:momento AS timestamptz) >= coalesce(c.ultimo_entrante_en, '-infinity')
+                    THEN 'esperando_prospecto' ELSE anterior.estado END,
+                ultimo_saliente_en = greatest(c.ultimo_saliente_en, CAST(:momento AS timestamptz))
+            FROM anterior WHERE c.id = anterior.id
+            RETURNING CASE WHEN anterior.estado IN ('asignada', 'en_atencion')
+                AND c.estado = 'esperando_prospecto' THEN c.operador_id END
+            """
         ),
         {"momento": momento, "id": conversacion_id},
-    )
+    ).scalar_one_or_none()
+    if operador is not None:
+        asignar_siguiente(sesion, operador)
 
 
 def guardar_estado(sesion: Session, estado: EstadoEntrega) -> bool:

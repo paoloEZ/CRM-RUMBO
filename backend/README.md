@@ -105,19 +105,47 @@ Los valores usan sintaxis JSON: `true`, `false` o un número entero según la cl
 
 ## Asignación automática (T-15)
 
-La primera versión del motor se ejecuta al abrir una conversación de WhatsApp. Durante el horario de atención verifica la señal de sesión, el estado y el tope de cada candidato. Aplica continuidad, equipo de sede y rotación según los parámetros vigentes. El desborde empieza apagado en una base nueva. Cuando falta un candidato elegible, la conversación queda en la cola.
+El motor se ejecuta al abrir una conversación de WhatsApp. Durante el horario de atención comprueba la señal de sesión, el estado y el tope. Aplica continuidad, equipo de sede y rotación con los parámetros vigentes. Una conversación sin candidato elegible queda en la cola.
 
-La asignación, la hora de rotación y el historial se escriben en la misma transacción que la recepción. Un candado transaccional de PostgreSQL serializa las decisiones para que cada intento lea la carga que confirmó el anterior. El historial registra el motivo como rotación, continuidad o desborde. Los mensajes abiertos fuera de horario quedan identificados para supervisión.
+Cuando una respuesta aceptada desde RUMBO o un eco de WhatsApp mueve una conversación a `esperando_prospecto`, el operador libera un cupo y el motor intenta completar ese cupo desde la cola. Primero busca en sus sedes, sin sede o en sedes sin equipo. Ordena por prioridad alta y antigüedad. Solo toma una conversación de otro equipo cuando está permitido el desborde y ese equipo carece de candidatos elegibles. Cada asignación actualiza la rotación y el historial en la misma transacción.
 
-Las pruebas se ejecutaron con puertos y volumen propios y datos ficticios. Ruff y la suite completa de pytest con advertencias como errores pasaron. La suite obtuvo 157 pruebas aprobadas. Los dos casos de concurrencia usan conexiones independientes, sincronizan el inicio y comprueban el estado y el historial después de confirmar ambas transacciones.
+T-19 puede usar `bloquear_reparto(sesion)` antes de modificar la disponibilidad y la señal. Tras una transición efectiva a `disponible`, llama a `asignar_siguiente(sesion, operador_id)` en esa misma transacción. Devuelve el ID de la conversación que entró a la bandeja o `None`. El llamador confirma la transacción. Las futuras acciones que liberen capacidad y el reparto al abrir el horario pueden usar la misma función.
 
-En un proyecto Docker de pruebas con el desborde inicialmente apagado, reproduce las pruebas focalizadas así.
+### Validación de T-15 en Docker
+
+Usa PowerShell desde el worktree de T-15. El ejemplo levanta PostgreSQL y el backend con una configuración ficticia, un proyecto y un volumen propios.
 
 ~~~powershell
-docker compose exec -T -e ENTORNO=pruebas backend pytest -ra -W error tests/test_asignacion.py
+foreach ($rumboLinea in Get-Content -LiteralPath .env.example) {
+    if ($rumboLinea -match '^([A-Z][A-Z_0-9]*)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+    }
+}
+foreach ($rumboVariable in @('META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_WHATSAPP_TOKEN', 'META_WHATSAPP_PHONE_NUMBER_ID', 'GEMINI_API_KEY', 'COMPOSE_PROFILES', 'COMPOSE_ENV_FILES')) {
+    [Environment]::SetEnvironmentVariable($rumboVariable, $null, 'Process')
+}
+$env:COMPOSE_DISABLE_ENV_FILE = '1'
+$env:DB_PORT = '15451'
+$env:BACKEND_PORT = '18051'
+$rumboT15Proyecto = 'rumbo-t15-manual-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$rumboT15Compose = @('compose', '-p', $rumboT15Proyecto, '--env-file', '.env.example', '-f', 'compose.yaml')
+docker @rumboT15Compose up -d --build --wait --wait-timeout 120 db backend
+if ($LASTEXITCODE -ne 0) { throw 'Docker no pudo iniciar el entorno de T-15.' }
 ~~~
 
-T-15 sigue en desarrollo. Falta conectar el reparto de la cola cuando se libera un cupo y dejar listo el punto de entrada que usará T-19 al pasar a disponible.
+~~~powershell
+docker @rumboT15Compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_asignacion.py 'tests/test_envio.py::test_respuesta_aceptada_reparte_cola'
+~~~
+
+La prueba del envío usa la API de RUMBO con una respuesta simulada de Meta y comprueba en PostgreSQL que la conversación atendida conserva su operador en `esperando_prospecto` y la siguiente queda asignada con historial. Las pruebas también verifican prioridad, antigüedad, desborde, el enlace de T-19 y el último cupo bajo concurrencia.
+
+En Docker pasaron las 12 pruebas focalizadas, las 163 de la suite completa y los seis grupos SQL del esquema. Los tres casos simultáneos comprobaron los resultados después de confirmar las transacciones. Ruff y su verificación de formato también pasaron.
+
+Cuando termines, puedes detener los contenedores y conservar el volumen de prueba.
+
+~~~powershell
+docker @rumboT15Compose stop backend db
+~~~
 
 ## Catálogos provisionales
 

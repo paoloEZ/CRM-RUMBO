@@ -51,7 +51,7 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
 | T-17 Tiempo real | 2 | WebSocket (`/ws`, el proxy de Vite ya lo reenvía) para mensajes nuevos y asignaciones. `procesar()` en `recepcion.py` devuelve qué se guardó: es el punto para avisar. |
-| T-15 Motor de asignación | 7 | RN-01 a RN-04, RN-07, RN-80, RN-81. Equipo de la sede primero (pareja en `usuario_sede`), rotación con tope, cola por sede, continuidad y desborde según parámetro. Historial en `conversacion_asignacion`. Probar dos casos con PostgreSQL real, dos transacciones independientes y un punto de sincronización. Dos intentos sobre la misma conversación deben producir una sola asignación y un solo registro de historial. Con un operador elegible a un cupo del tope y el desborde apagado, dos conversaciones simultáneas deben dejar una asignada y otra en cola. Comprobar el estado y el historial tras confirmar ambas transacciones. Engancharlo cuando `guardar_entrante` abre una conversación nueva. |
+| T-15 Motor de asignación | 7 | Implementación en la rama `t-15-asignacion`. Asignación inicial y reparto de la cola al liberar cupo, historial transaccional y casos simultáneos en PostgreSQL. T-19 usará `bloquear_reparto` antes de modificar disponibilidad y `asignar_siguiente` al pasar a disponible. Pendiente de integrar. |
 | T-16, T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
 El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-25, quedan 51 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
@@ -164,7 +164,6 @@ Nada de esto bloquea la demo, pero conviene tenerlo a la vista.
 - **Bloqueo de intentos de inicio de sesión en memoria:** se pierde al reiniciar y no se comparte entre procesos. Para la demo (un proceso) basta; en producción, pasarlo a la base.
 - **Recepción (T-12):**
   - no descarga imágenes ni audios (la tabla `media` espera una copia propia; la URL de Meta es temporal);
-  - no calcula `abierta_fuera_de_horario` (va con el horario de atención, T-15 o T-16);
   - ignora las ediciones y los borrados hechos desde la app;
   - un eco a alguien que nunca escribió al CRM se descarta.
 - **Meta:** el token temporal dura 24 h y el túnel rápido cambia de URL. Ambos se reemplazan en T-27 (token de usuario del sistema y túnel con nombre).

@@ -151,10 +151,10 @@ docker @rumboT15Compose stop backend db
 
 El primer avance implementa el cierre por inactividad (RN-15). `cerrar_por_inactividad(sesion)` usa `cierre.inactividad_horas`, cuyo valor inicial es 72 horas, y reutiliza el bloqueo de reparto de T-15. Cierra las conversaciones en espera del prospecto con motivo `sin_respuesta`, termina su asignación vigente y mueve el lead activo a `en_espera` con historial. El llamador confirma todos los cambios en una sola transacción.
 
-En Docker aislado pasaron las tres pruebas focalizadas y las 166 del backend con advertencias tratadas como errores. Para repetir las focalizadas desde un proyecto Compose aislado de pruebas ya levantado, ejecuta el siguiente comando.
+En Docker aislado pasaron las tres pruebas focalizadas y las 166 del backend con advertencias tratadas como errores. Para repetir las focalizadas, reutiliza en $rumboT16Compose los argumentos del proyecto Compose aislado con el que levantaste los contenedores de prueba.
 
 ~~~powershell
-docker compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_temporizadores.py
+docker @rumboT16Compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_temporizadores.py
 ~~~
 
 Para completar T-16 quedan el cálculo del plazo de primera respuesta en horario hábil, la reasignación que excluye al operador anterior, el reparto al abrir el horario y la ejecución programada cada minuto. El servicio de cierre ya se puede invocar en una transacción desde esa futura tarea.

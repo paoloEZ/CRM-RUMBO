@@ -214,17 +214,70 @@ docker @rumboT16Compose stop backend db
 
 ## Avisos en tiempo real (T-17)
 
-El primer avance de T-17 conecta `/ws` con la recepción de WhatsApp. El WebSocket acepta sesiones vigentes de operadores y administradoras del mismo origen. Cuando se guarda un mensaje entrante, PostgreSQL entrega el aviso al operador asignado después de confirmar la transacción. El aviso `{"tipo":"mensaje_nuevo"}` permite actualizar la bandeja y contiene solo el tipo de evento.
+La bandeja consulta `GET /bandeja/conversaciones` para mostrar las conversaciones abiertas del usuario autenticado y el último mensaje visible. Los avisos de `/ws` actualizan esa vista y se muestran en pantalla. El navegador puede activar el sonido de nuevas asignaciones desde la bandeja.
 
-En Docker aislado pasaron las tres pruebas focalizadas y las 177 del backend con advertencias tratadas como errores. La prueba con PostgreSQL comprueba que una reversión y un aviso dirigido a otro usuario quedan fuera de la conexión, y que el webhook confirmado sí entrega el aviso.
+El canal exige una sesión vigente del mismo origen. Los avisos llevan solo el tipo de evento. El backend dirige los cambios al operador correspondiente. En una reasignación reciben el aviso el operador anterior y el nuevo, cada uno actualiza su lista. Las transacciones que cambian estado llaman a `notificar(sesion, usuario_id, tipo)` antes de confirmar. PostgreSQL entrega el aviso cuando la transacción queda confirmada. La interfaz vuelve a consultar la lista al reconectarse. La bandeja completa de T-18 usará este mismo canal para refrescar el chat y la ficha.
 
-Usa los argumentos de tu proyecto Compose aislado en `$rumboT17Compose` para repetir las pruebas focalizadas.
+### Validación de T-17 en Docker
+
+Usa una ventana nueva de PowerShell desde el worktree de T-17 para conservar los argumentos del proyecto de prueba.
 
 ~~~powershell
-docker @rumboT17Compose exec -T -e ENTORNO=pruebas backend pytest -vv -W error tests/test_tiempo_real.py
+foreach ($rumboLinea in Get-Content -LiteralPath .env.example) {
+    if ($rumboLinea -match '^([A-Z][A-Z_0-9]*)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+    }
+}
+foreach ($rumboVariable in @(
+    'META_APP_SECRET', 'META_VERIFY_TOKEN', 'META_WHATSAPP_TOKEN',
+    'META_WHATSAPP_PHONE_NUMBER_ID', 'GEMINI_API_KEY',
+    'COMPOSE_PROFILES', 'COMPOSE_ENV_FILES'
+)) {
+    [Environment]::SetEnvironmentVariable($rumboVariable, $null, 'Process')
+}
+$env:COMPOSE_DISABLE_ENV_FILE = '1'
+$env:ENTORNO = 'pruebas'
+$env:DB_PORT = '15458'
+$env:BACKEND_PORT = '18058'
+$env:FRONTEND_PORT = '15158'
+$rumboT17Proyecto = 'rumbo-t17-manual-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$rumboT17Compose = @('compose', '-p', $rumboT17Proyecto, '--env-file', '.env.example', '-f', 'compose.yaml')
+docker @rumboT17Compose up -d --build --wait --wait-timeout 140 db backend frontend
+if ($LASTEXITCODE -ne 0) { throw 'Docker no pudo iniciar el proyecto aislado de T-17.' }
 ~~~
 
-Quedan por conectar los avisos de asignación, reasignación y cierre a sus transacciones. El consumo del WebSocket desde la bandeja y la validación del tiempo hasta la pantalla se completarán con la interfaz.
+~~~powershell
+docker @rumboT17Compose exec -T backend pytest -vv -W error tests/test_tiempo_real.py
+docker @rumboT17Compose exec -T frontend npm run tipos
+docker @rumboT17Compose exec -T frontend npm run build
+docker @rumboT17Compose exec -T backend python scripts/crear_usuarios_prueba.py
+~~~
+
+En Docker se aprobaron 5 pruebas focalizadas y 179 del backend con advertencias tratadas como errores. También pasaron Ruff, la revisión de tipos y la compilación del frontend. En una prueba local con dos sesiones de Chrome vía Vite, los cuatro avisos se reflejaron en las bandejas correspondientes. El mensaje ficticio apareció en 1233 ms desde el inicio de la solicitud HTTP al webhook.
+
+Abre `http://127.0.0.1:15158/bandeja` en una ventana normal y en una privada. Inicia sesión como `funcionario1@rumbo.test` y `funcionario2@rumbo.test` respectivamente, con la contraseña ficticia que acaba de mostrar el script de usuarios. Espera que ambas bandejas indiquen **En vivo**.
+
+Ejecuta cada comando por separado y observa las bandejas antes de pasar al siguiente.
+
+~~~powershell
+docker @rumboT17Compose exec -T backend python scripts/probar_t17.py asignar
+docker @rumboT17Compose exec -T backend python scripts/probar_t17.py mensaje
+docker @rumboT17Compose exec -T backend python scripts/probar_t17.py reasignar
+docker @rumboT17Compose exec -T backend python scripts/probar_t17.py cerrar
+~~~
+
+| Paso | Resultado en la bandeja |
+|---|---|
+| Asignar | El funcionario 1 ve el aviso y la conversación ficticia |
+| Mensaje | El funcionario 1 ve el aviso y el texto del nuevo mensaje. El funcionario 2 sigue con la lista vacía |
+| Reasignar | Ambos ven el aviso. La conversación sale de la bandeja 1 y aparece en la 2 |
+| Cerrar | El funcionario 2 ve el aviso y la conversación desaparece de su lista |
+
+Al terminar, detén los contenedores. El volumen aislado conserva la evidencia.
+
+~~~powershell
+docker @rumboT17Compose stop frontend backend db
+~~~
 
 ## Catálogos provisionales
 

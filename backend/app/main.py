@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.canales.meta import webhook as webhook_meta
+from app.modulos.bandeja import consulta as consulta_bandeja
 from app.modulos.bandeja import envio as envio_bandeja
 from app.modulos.bandeja import temporizadores, tiempo_real
 from app.nucleo import autenticacion, salud
@@ -77,6 +78,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.include_router(autenticacion.router)
     aplicacion.include_router(webhook_meta.router)
     aplicacion.include_router(envio_bandeja.router)
+    aplicacion.include_router(consulta_bandeja.router)
     aplicacion.include_router(tiempo_real.router)
     return aplicacion
 

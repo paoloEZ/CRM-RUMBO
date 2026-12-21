@@ -35,9 +35,9 @@ from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
 from app.modulos.bandeja.asignacion import asignar_conversacion
+from app.modulos.bandeja.avisos import notificar_entrada
 from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
-from app.modulos.bandeja.tiempo_real import notificar_entrada
 from app.nucleo.telefonos import normalizar_telefono
 
 registro = logging.getLogger("rumbo.recepcion")

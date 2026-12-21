@@ -35,12 +35,13 @@ function mensajePara(estado: number, cuerpo: unknown): string {
   return MENSAJES[estado] ?? (estado >= 500 ? MENSAJES[500] : "No se pudo completar la acción.");
 }
 
-async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, signal?: AbortSignal): Promise<T> {
   let respuesta: Response;
   try {
     respuesta = await fetch(`/api${ruta}`, {
       method: metodo,
       credentials: "same-origin",
+      signal,
       headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
@@ -51,6 +52,8 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Pro
   if (respuesta.status === 204) return undefined as T;
   const datos: unknown = await respuesta.json().catch(() => null);
 
+  signal?.throwIfAborted();
+
   if (!respuesta.ok) {
     if (respuesta.status === 401) window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA));
     const idSolicitud = respuesta.headers.get("x-request-id");
@@ -60,6 +63,6 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown): Pro
 }
 
 export const api = {
-  get: <T>(ruta: string) => solicitar<T>("GET", ruta),
+  get: <T>(ruta: string, signal?: AbortSignal) => solicitar<T>("GET", ruta, undefined, signal),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>("POST", ruta, cuerpo),
 };

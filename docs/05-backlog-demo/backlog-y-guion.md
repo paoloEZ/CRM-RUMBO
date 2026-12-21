@@ -50,7 +50,7 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-13 ✅ | WhatsApp | Envío de mensajes | Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
 | T-15 ✅ | Asignación | Motor de asignación | Equipo de sede, rotación con tope, continuidad, desborde configurable y reparto de cola al liberar cupo. Contrato de disponibilidad para T-19 y pruebas simultáneas en PostgreSQL | RN-01 a RN-04, RN-07, RN-09, RN-80, RN-81 | 7 | T-08, T-12, T-25 |
 | T-16 ✅ | Asignación | Temporizadores | Plazo hábil, reasignación sin el operador anterior, reparto al abrir el horario y cierre tras 72 h por defecto. Ejecución cada minuto | RN-05, RN-09, RN-15 | 2,5 | T-15 |
-| T-17 | Bandeja | Tiempo real | WebSocket para mensajes nuevos y asignaciones | HU-04, RNF-03 | 2 | T-12, T-15 |
+| T-17 | Bandeja | Tiempo real | WebSocket con avisos privados tras guardar mensajes, asignar, reasignar y cerrar. Bandeja en vivo con reconexión | HU-04, RNF-03 | 2 | T-12, T-15 |
 | T-10 | Datos | Importar bases de contactos | Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores | HU-29, RN-40, RN-44, RN-47 | 5 | T-09, T-34 |
 | T-18 | Bandeja | Bandeja: lista y chat | Lista con pestañas, chat y compositor, según el wireframe P02 | HU-01 a HU-04 | 5,5 | T-06, T-13, T-15, T-17 |
 | T-33 | Bandeja | Bandeja: acciones | Tomar, Transferir y Cerrar con motivo; botones deshabilitados con su explicación | HU-05 a HU-08 | 4 | T-18, T-16 |

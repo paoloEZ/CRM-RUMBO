@@ -52,7 +52,7 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
-| T-17 Tiempo real | 2 | WebSocket (`/ws`, el proxy de Vite ya lo reenvía) para mensajes nuevos y asignaciones. `procesar()` en `recepcion.py` devuelve qué se guardó: es el punto para avisar. |
+| T-17 Tiempo real | 2 | Implementación en `t-17-tiempo-real`. `/ws` entrega avisos privados tras confirmar mensajes, asignaciones, reasignaciones y cierres. La bandeja refresca sus conversaciones y recupera su estado al reconectar. Pendiente de integrar. |
 | T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
 El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-16, quedan 41,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.

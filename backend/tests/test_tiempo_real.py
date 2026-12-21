@@ -23,7 +23,9 @@ from starlette.websockets import WebSocketDisconnect  # noqa: E402
 from app.canales.meta import webhook  # noqa: E402
 from app.canales.meta.firma import firma_esperada  # noqa: E402
 from app.main import app  # noqa: E402
-from app.modulos.bandeja.tiempo_real import notificar_entrada  # noqa: E402
+from app.modulos.bandeja.asignacion import asignar_conversacion  # noqa: E402
+from app.modulos.bandeja.avisos import notificar_entrada  # noqa: E402
+from app.modulos.bandeja.temporizadores import cerrar_por_inactividad, procesar_temporizadores  # noqa: E402
 from app.nucleo.autenticacion import COOKIE  # noqa: E402
 from app.nucleo.config import obtener_config  # noqa: E402
 from app.nucleo.tokens import crear_token  # noqa: E402
@@ -52,6 +54,13 @@ def bandeja_confirmada():
             ),
             {"correo": f"t17-{etiqueta}@rumbo.test"},
         ).scalar_one()
+        segundo = sesion.execute(
+            text(
+                "INSERT INTO usuario (nombre, email, hash_contrasena, rol) "
+                "VALUES ('Segundo operador de prueba', :correo, 'x', 'operador') RETURNING id"
+            ),
+            {"correo": f"t17-segundo-{etiqueta}@rumbo.test"},
+        ).scalar_one()
         linea = sesion.execute(
             text(
                 "INSERT INTO linea (canal, nombre, externo_id, es_prueba) "
@@ -75,19 +84,21 @@ def bandeja_confirmada():
             {"contacto": contacto, "linea": linea, "operador": uid},
         ).scalar_one()
     try:
-        yield motor, uid, cid, linea_externa, etiqueta
+        yield motor, uid, cid, linea_externa, etiqueta, segundo
     finally:
         with Session(motor) as sesion, sesion.begin():
             sesion.execute(text("DELETE FROM mensaje WHERE conversacion_id = :id"), {"id": cid})
+            sesion.execute(text("DELETE FROM conversacion_asignacion WHERE conversacion_id = :id"), {"id": cid})
             sesion.execute(text("DELETE FROM conversacion WHERE id = :id"), {"id": cid})
             sesion.execute(text("DELETE FROM contacto_identidad WHERE contacto_id = :id"), {"id": contacto})
             sesion.execute(text("DELETE FROM contacto WHERE id = :id"), {"id": contacto})
             sesion.execute(text("DELETE FROM linea WHERE id = :id"), {"id": linea})
-            sesion.execute(text("DELETE FROM usuario WHERE id = :id"), {"id": uid})
+            sesion.execute(text("DELETE FROM usuario WHERE id IN (:a, :b)"), {"a": uid, "b": segundo})
 
 
 def poner_cookie(cliente, uid):
     secreto = obtener_config().secreto_sesion.get_secret_value()
+    cliente.cookies.clear()
     cliente.cookies.set(COOKIE, crear_token(uid, "operador", datetime.now(UTC), timedelta(minutes=5), secreto))
 
 
@@ -99,7 +110,7 @@ def test_websocket_rechaza_conexion_sin_sesion():
 
 
 def test_websocket_rechaza_otro_origen_aunque_la_sesion_sea_valida(bandeja_confirmada):
-    _, uid, _, _, _ = bandeja_confirmada
+    _, uid, _, _, _, _ = bandeja_confirmada
     with TestClient(app) as cliente, pytest.raises(WebSocketDisconnect) as error:
         poner_cookie(cliente, uid)
         with cliente.websocket_connect("/ws", headers={"Origin": "https://otro.example.test"}):
@@ -108,7 +119,7 @@ def test_websocket_rechaza_otro_origen_aunque_la_sesion_sea_valida(bandeja_confi
 
 
 def test_avisa_solo_tras_confirmar_y_al_operador_del_entrante(bandeja_confirmada, monkeypatch):
-    motor, uid, cid, linea_externa, etiqueta = bandeja_confirmada
+    motor, uid, cid, linea_externa, etiqueta, _ = bandeja_confirmada
     secreto = "firma-sintetica-t17"
     config = obtener_config().model_copy(update={"meta_app_secret": SecretStr(secreto)})
     monkeypatch.setattr(webhook, "obtener_config", lambda: config)
@@ -120,7 +131,9 @@ def test_avisa_solo_tras_confirmar_y_al_operador_del_entrante(bandeja_confirmada
             with Session(motor) as sesion:
                 notificar_entrada(sesion, cid)
                 sesion.rollback()
-                sesion.execute(text("SELECT pg_notify('rumbo_mensajes', :destino)"), {"destino": str(uid + 10000)})
+                sesion.execute(
+                    text("SELECT pg_notify('rumbo_bandeja', :destino)"), {"destino": f"mensaje_nuevo:{uid + 10000}"}
+                )
                 sesion.commit()
 
             with pytest.raises(TimeoutError):
@@ -136,6 +149,9 @@ def test_avisa_solo_tras_confirmar_y_al_operador_del_entrante(bandeja_confirmada
             )
             assert respuesta.status_code == 200
             assert mensaje.result(timeout=4) == {"tipo": "mensaje_nuevo"}
+            bandeja = cliente.get("/bandeja/conversaciones")
+            assert bandeja.headers["cache-control"] == "no-store"
+            assert bandeja.json()[0]["ultimo_texto"] == "Hola, quiero información"
 
             with Session(motor) as sesion:
                 assert (
@@ -144,3 +160,79 @@ def test_avisa_solo_tras_confirmar_y_al_operador_del_entrante(bandeja_confirmada
                     ).scalar_one()
                     == 1
                 )
+
+
+def esperar_aviso(hilos, socket, tipo):
+    assert hilos.submit(socket.receive_json).result(timeout=4) == {"tipo": tipo}
+
+
+def test_bandeja_requiere_sesion():
+    with TestClient(app) as cliente:
+        assert cliente.get("/bandeja/conversaciones").status_code == 401
+
+
+def test_asignacion_reasignacion_y_cierre_actualizan_solo_las_bandejas_implicadas(bandeja_confirmada):
+    motor, primero, cid, _, _, segundo = bandeja_confirmada
+    ahora = datetime(2026, 12, 21, 15, tzinfo=UTC)
+    with Session(motor) as sesion, sesion.begin():
+        sesion.execute(
+            text("UPDATE conversacion SET estado = 'en_cola', operador_id = NULL, abierta_en = :ahora WHERE id = :c"),
+            {"c": cid, "ahora": ahora},
+        )
+        sesion.execute(
+            text("UPDATE usuario SET estado_disponibilidad = 'disponible', ultima_senal_en = :ahora WHERE id = :u"),
+            {"u": primero, "ahora": ahora},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as hilos, TestClient(app) as cliente:
+        poner_cookie(cliente, primero)
+        with cliente.websocket_connect("/ws", headers=ORIGEN) as anterior:
+            poner_cookie(cliente, segundo)
+            with cliente.websocket_connect("/ws", headers=ORIGEN) as nuevo:
+                with Session(motor) as sesion:
+                    assert asignar_conversacion(sesion, cid, ahora=ahora) == primero
+                    aviso = hilos.submit(anterior.receive_json)
+                    with pytest.raises(TimeoutError):
+                        aviso.result(timeout=0.25)
+                    sesion.commit()
+                assert aviso.result(timeout=4) == {"tipo": "asignacion"}
+                assert cliente.get("/bandeja/conversaciones").json() == []
+                poner_cookie(cliente, primero)
+                assert [fila["id"] for fila in cliente.get("/bandeja/conversaciones").json()] == [cid]
+
+                with Session(motor) as sesion, sesion.begin():
+                    vence = sesion.scalar(
+                        text("SELECT primera_respuesta_vence_en FROM conversacion WHERE id = :id"), {"id": cid}
+                    )
+                    sesion.execute(
+                        text(
+                            "UPDATE usuario SET estado_disponibilidad = 'disponible', ultima_senal_en = :ahora "
+                            "WHERE id IN (:a, :b)"
+                        ),
+                        {"a": primero, "b": segundo, "ahora": vence},
+                    )
+                    resumen = procesar_temporizadores(sesion, ahora=vence)
+                    assert resumen["vencidas"] == resumen["asignadas"] == 1
+
+                esperar_aviso(hilos, anterior, "reasignacion")
+                esperar_aviso(hilos, nuevo, "reasignacion")
+                assert cliente.get("/bandeja/conversaciones").json() == []
+                poner_cookie(cliente, segundo)
+                assert [fila["id"] for fila in cliente.get("/bandeja/conversaciones").json()] == [cid]
+
+                with Session(motor) as sesion:
+                    sesion.execute(
+                        text(
+                            "UPDATE conversacion SET estado = 'esperando_prospecto', ultimo_entrante_en = :ultimo "
+                            "WHERE id = :id"
+                        ),
+                        {"id": cid, "ultimo": vence - timedelta(hours=73)},
+                    )
+                    assert cerrar_por_inactividad(sesion, ahora=vence) == 1
+                    aviso_cierre = hilos.submit(nuevo.receive_json)
+                    with pytest.raises(TimeoutError):
+                        aviso_cierre.result(timeout=0.25)
+                    sesion.commit()
+
+                assert aviso_cierre.result(timeout=4) == {"tipo": "cierre"}
+                assert cliente.get("/bandeja/conversaciones").json() == []

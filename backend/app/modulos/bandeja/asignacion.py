@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session
 
+from app.modulos.bandeja.avisos import Aviso, notificar
 from app.modulos.bandeja.horario import en_horario, vencimiento_en_horario
 from app.nucleo.config import obtener_config
 
@@ -134,6 +135,8 @@ def _registrar(
         text("UPDATE usuario SET ultima_asignacion_en = :ahora WHERE id = :operador"),
         datos,
     )
+    aviso = Aviso.REASIGNACION if motivo == "reasignacion_tiempo" else Aviso.ASIGNACION
+    notificar(sesion, operador_id, aviso)
 
 
 def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: datetime | None = None) -> int | None:

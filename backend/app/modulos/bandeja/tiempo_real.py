@@ -18,6 +18,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.modulos.bandeja.avisos import Aviso
 from app.nucleo.autenticacion import COOKIE
 from app.nucleo.bd import obtener_motor
 from app.nucleo.config import obtener_config
@@ -27,16 +28,34 @@ router = APIRouter()
 registro = logging.getLogger("rumbo.bandeja.tiempo_real")
 
 
+class Buzon:
+    def __init__(self) -> None:
+        self._listo = asyncio.Event()
+        self._pendientes: dict[Aviso, None] = {}
+
+    def agregar(self, tipo: Aviso) -> None:
+        # Cada tipo pendiente ocupa un solo lugar. La bandeja volverá a consultar el estado actual.
+        self._pendientes[tipo] = None
+        self._listo.set()
+
+    async def recibir(self) -> tuple[Aviso, ...]:
+        await self._listo.wait()
+        tipos = tuple(self._pendientes)
+        self._pendientes.clear()
+        self._listo.clear()
+        return tipos
+
+
 class AvisosBandeja:
     """Una suscripción PostgreSQL por proceso y un buzón breve por conexión."""
 
     def __init__(self) -> None:
         self.listo = asyncio.Event()
-        self._buzones: dict[int, set[asyncio.Queue[None]]] = {}
+        self._buzones: dict[int, set[Buzon]] = {}
 
     @contextmanager
-    def suscribir(self, usuario_id: int) -> Iterator[asyncio.Queue[None]]:
-        buzon: asyncio.Queue[None] = asyncio.Queue(maxsize=1)
+    def suscribir(self, usuario_id: int) -> Iterator[Buzon]:
+        buzon = Buzon()
         buzones = self._buzones.setdefault(usuario_id, set())
         buzones.add(buzon)
         try:
@@ -46,22 +65,26 @@ class AvisosBandeja:
             if not buzones:
                 del self._buzones[usuario_id]
 
-    def _avisar(self, usuario_id: int) -> None:
+    def _avisar(self, usuario_id: int, tipo: Aviso) -> None:
         for buzon in self._buzones.get(usuario_id, ()):
-            # El cliente vuelve a consultar su bandeja. Un aviso pendiente cubre varios cambios.
-            if not buzon.full():
-                buzon.put_nowait(None)
+            buzon.agregar(tipo)
 
     async def escuchar(self, database_url: str) -> None:
         dsn = make_url(database_url).set(drivername="postgresql").render_as_string(hide_password=False)
+        reconexion = False
         while True:
             try:
                 async with await psycopg.AsyncConnection.connect(dsn, autocommit=True, connect_timeout=3) as conexion:
-                    await conexion.execute("LISTEN rumbo_mensajes")
+                    await conexion.execute("LISTEN rumbo_bandeja")
                     self.listo.set()
+                    if reconexion:
+                        for usuario_id in self._buzones:
+                            self._avisar(usuario_id, Aviso.SINCRONIZAR)
+                    reconexion = True
                     async for aviso in conexion.notifies():
-                        if aviso.payload.isascii() and aviso.payload.isdecimal() and len(aviso.payload) <= 10:
-                            self._avisar(int(aviso.payload))
+                        tipo, _, usuario = aviso.payload.partition(":")
+                        if usuario.isascii() and usuario.isdecimal() and len(usuario) <= 10 and tipo in Aviso:
+                            self._avisar(int(usuario), Aviso(tipo))
             except psycopg.Error as error:
                 registro.warning(
                     "se interrumpió el canal de avisos de bandeja",
@@ -70,19 +93,6 @@ class AvisosBandeja:
             finally:
                 self.listo.clear()
             await asyncio.sleep(1)
-
-
-def notificar_entrada(sesion: Session, conversacion_id: int) -> None:
-    """PostgreSQL entrega el aviso al operador solo cuando se confirma la transacción."""
-    sesion.execute(
-        text(
-            """
-            SELECT pg_notify('rumbo_mensajes', CAST(operador_id AS text))
-            FROM conversacion WHERE id = :id AND operador_id IS NOT NULL
-            """
-        ),
-        {"id": conversacion_id},
-    )
 
 
 def _mismo_origen(socket: WebSocket) -> bool:
@@ -114,14 +124,15 @@ def _tiene_acceso(usuario_id: int) -> bool:
         )
 
 
-async def _emitir(socket: WebSocket, buzon: asyncio.Queue[None], usuario_id: int, detener: CancelScope) -> None:
+async def _emitir(socket: WebSocket, buzon: Buzon, usuario_id: int, detener: CancelScope) -> None:
     try:
         while True:
-            await buzon.get()
+            tipos = await buzon.recibir()
             if not await run_in_threadpool(_tiene_acceso, usuario_id):
                 await socket.close(code=1008)
                 return
-            await socket.send_json({"tipo": "mensaje_nuevo"})
+            for tipo in tipos:
+                await socket.send_json({"tipo": tipo})
     except SQLAlchemyError:
         with suppress(WebSocketDisconnect):
             await socket.close(code=1013)

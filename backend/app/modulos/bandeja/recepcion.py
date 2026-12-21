@@ -34,6 +34,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
+from app.modulos.bandeja.asignacion import asignar_conversacion, en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.nucleo.telefonos import normalizar_telefono
 
@@ -208,10 +209,17 @@ def guardar_entrante(sesion: Session, m: Entrante) -> Guardado:
     if nueva:
         conversacion_id = sesion.execute(
             text(
-                "INSERT INTO conversacion (contacto_id, linea_id, abierta_en, referral_anuncio_id) "
-                "VALUES (:contacto, :linea, :momento, :anuncio) RETURNING id"
+                "INSERT INTO conversacion (contacto_id, linea_id, abierta_en, referral_anuncio_id, "
+                "abierta_fuera_de_horario) "
+                "VALUES (:contacto, :linea, :momento, :anuncio, :fuera_de_horario) RETURNING id"
             ),
-            {"contacto": contacto_id, "linea": linea_id, "momento": m.momento, "anuncio": m.anuncio_id},
+            {
+                "contacto": contacto_id,
+                "linea": linea_id,
+                "momento": m.momento,
+                "anuncio": m.anuncio_id,
+                "fuera_de_horario": not en_horario(sesion, m.momento),
+            },
         ).scalar_one()
 
     mensaje_id = _insertar_mensaje(sesion, conversacion_id, m, "entrante", "prospecto", "recibido")
@@ -227,6 +235,8 @@ def guardar_entrante(sesion: Session, m: Entrante) -> Guardado:
         ),
         {"momento": m.momento, "id": conversacion_id},
     )
+    if nueva:
+        asignar_conversacion(sesion, conversacion_id)
     return Guardado("guardado", conversacion_id, mensaje_id, nueva)
 
 

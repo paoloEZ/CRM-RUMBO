@@ -103,6 +103,22 @@ docker compose exec backend python scripts/configurar_parametros.py --usuario ad
 
 Los valores usan sintaxis JSON: `true`, `false` o un número entero según la clave. Usa una terminal interactiva para ingresar la contraseña. En proyectos Compose aislados, agrega el mismo nombre de proyecto y archivo de entorno que usaste para iniciarlos.
 
+## Asignación automática (T-15)
+
+La primera versión del motor se ejecuta al abrir una conversación de WhatsApp. Durante el horario de atención verifica la señal de sesión, el estado y el tope de cada candidato. Aplica continuidad, equipo de sede y rotación según los parámetros vigentes. El desborde empieza apagado en una base nueva. Cuando falta un candidato elegible, la conversación queda en la cola.
+
+La asignación, la hora de rotación y el historial se escriben en la misma transacción que la recepción. Un candado transaccional de PostgreSQL serializa las decisiones para que cada intento lea la carga que confirmó el anterior. El historial registra el motivo como rotación, continuidad o desborde. Los mensajes abiertos fuera de horario quedan identificados para supervisión.
+
+Las pruebas se ejecutaron con puertos y volumen propios y datos ficticios. Ruff y la suite completa de pytest con advertencias como errores pasaron. La suite obtuvo 157 pruebas aprobadas. Los dos casos de concurrencia usan conexiones independientes, sincronizan el inicio y comprueban el estado y el historial después de confirmar ambas transacciones.
+
+En un proyecto Docker de pruebas con el desborde inicialmente apagado, reproduce las pruebas focalizadas así.
+
+~~~powershell
+docker compose exec -T -e ENTORNO=pruebas backend pytest -ra -W error tests/test_asignacion.py
+~~~
+
+T-15 sigue en desarrollo. Falta conectar el reparto de la cola cuando se libera un cupo y dejar listo el punto de entrada que usará T-19 al pasar a disponible.
+
 ## Catálogos provisionales
 
 Al arrancar con la base vacía, el backend carga los catálogos de `semillas/catalogos_provisionales.json` (T-08):

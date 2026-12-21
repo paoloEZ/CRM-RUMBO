@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime
+from functools import partial
 
 import pytest
 
@@ -18,7 +19,8 @@ from app.canales.meta import webhook  # noqa: E402
 from app.canales.meta.eventos import leer  # noqa: E402
 from app.canales.meta.firma import firma_esperada  # noqa: E402
 from app.main import aplicacion, app  # noqa: E402
-from app.modulos.bandeja import envio  # noqa: E402
+from app.modulos.bandeja import envio, mensajes  # noqa: E402
+from app.modulos.bandeja.asignacion import asignar_siguiente  # noqa: E402
 from app.modulos.bandeja.recepcion import procesar  # noqa: E402
 from app.nucleo.autenticacion import UsuarioActual, usuario_actual  # noqa: E402
 from app.nucleo.bd import obtener_sesion  # noqa: E402
@@ -139,6 +141,38 @@ def test_envia_texto_a_un_bsuid_sin_telefono(caso, sesion):
         text(f"SELECT estado, primera_respuesta_en, ultimo_saliente_en FROM conversacion WHERE id = {ID_CONVERSACION}")
     ).one()
     assert estado == "esperando_prospecto" and primera == ultimo == salida["creado_en"]
+
+
+def test_respuesta_aceptada_reparte_cola(caso, sesion, monkeypatch):
+    cliente, ruta, _ = caso
+    ahora = datetime(2026, 12, 21, 15, tzinfo=UTC)
+    monkeypatch.setattr(mensajes, "asignar_siguiente", partial(asignar_siguiente, ahora=ahora))
+    procesar(
+        sesion,
+        leer(M.mensaje("wamid.in.cola", bsuid="BO.PRUEBA0000000002", telefono=None, momento=int(ahora.timestamp()))),
+    )
+    usuario_id = sesion.execute(
+        text(
+            "UPDATE usuario SET estado_disponibilidad = 'disponible', ultima_senal_en = :ahora, "
+            "tope_conversaciones = 1 WHERE email = 'envio@rumbo.test' RETURNING id"
+        ),
+        {"ahora": ahora},
+    ).scalar_one()
+    sesion.execute(
+        text("INSERT INTO usuario_sede (usuario_id, sede_id) SELECT :u, sede_id FROM linea WHERE externo_id = :l"),
+        {"u": usuario_id, "l": M.LINEA},
+    )
+    assert cliente.post(ruta, json={"tipo": "texto", "texto": "Respuesta con cupo de prueba"}).status_code == 201
+    original = sesion.execute(text(f"SELECT estado FROM conversacion WHERE id = {ID_CONVERSACION}")).scalar_one()
+    recien_asignada = sesion.execute(
+        text(
+            "SELECT c.estado, a.usuario_id, a.motivo FROM mensaje m "
+            "JOIN conversacion c ON c.id = m.conversacion_id "
+            "JOIN conversacion_asignacion a ON a.conversacion_id = c.id WHERE m.externo_id = 'wamid.in.cola'"
+        )
+    ).one()
+    assert original == "esperando_prospecto"
+    assert recien_asignada == ("asignada", usuario_id, "rotacion")
 
 
 @pytest.mark.parametrize(

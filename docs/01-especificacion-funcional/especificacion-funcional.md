@@ -1,6 +1,6 @@
 # 01 · Especificación funcional
 
-**CRM de Marketing y Telemarketing** · Versión 0.8 (borrador) · 18 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.9 (borrador) · 22 de diciembre de 2026
 
 Este documento define **qué hace el sistema**: quién lo usa, qué puede hacer cada rol, qué reglas se aplican de forma automática y cómo se comprueba que cada función está terminada. No define tecnología ni pantallas. La tecnología está en la visión y la arquitectura, y las pantallas estarán en el documento 04.
 
@@ -441,6 +441,7 @@ Como **administradora**, quiero ver quién hizo qué y cuándo en acciones sensi
     Con una coincidencia confirmada: el contacto completa los campos vacíos con los del inscrito (CI, fecha de nacimiento, sexo, colegio, localidad); su lead del periodo pasa a `inscrito` y queda vinculado al registro del inscrito.
 - **RN-42 · Reimportación.** Un inscrito se identifica por CI y periodo; si no tiene CI, por teléfono, nombre normalizado y periodo. Importarlo de nuevo actualiza el registro existente en lugar de duplicarlo.
 - **RN-43 · Catálogos con alias.** Las carreras, sedes, líneas, colegios y medios de conocimiento que llegan como texto se normalizan (sin tildes, mayúsculas, signos ni espacios de más) y se buscan en este orden: el catálogo, los alias ya aprendidos y, si no aparecen, el valor más parecido, que la administradora confirma una sola vez. Lo confirmado queda guardado como alias para las siguientes importaciones. Textos como "Otros" o vacíos quedan sin valor.
+    En la demo del 26 de diciembre se aplican la búsqueda exacta normalizada y los alias cargados o confirmados. Los valores desconocidos o ambiguos quedan para revisión manual. Las sugerencias por parecido se aplazan.
 - **RN-44 · Estructura del archivo.** El importador detecta la fila de encabezados y la primera columna de la tabla (que pueden no ser la primera fila ni la columna A), trata los encabezados repetidos por su posición e ignora las columnas vacías. Los datos que el archivo trae una sola vez (sede en el título, colegio en el nombre de la hoja, responsable) se indican en el formulario de importación y se aplican a todas las filas.
 - **RN-45 · Gestiones.** Una gestión es una acción de seguimiento sobre un contacto: tipo (`llamada`, `mensaje`, `envio_masivo`, `visita`), resultado (`enviado`, `no_tiene_whatsapp`, `no_contesta`, `apagado`, `numero_equivocado`, `interesado`, `no_interesado`, `volver_a_contactar`, `inscrito`, `otro`), fecha, autor y nota. Se registran desde la ficha (HU-40); no se importan desde los Excel (RN-47). Un resultado `inscrito` en una gestión es una señal para el operador, no una inscripción: la inscripción se confirma solo con el cruce (RN-41).
 - **RN-46 · Fechas dudosas.** Una fecha de inscripción fuera de las fechas de captación del periodo, o una fecha de nacimiento que da menos de 12 o más de 80 años, se importa vacía con la advertencia "fecha dudosa" y su texto original guardado, para que la administradora la corrija.
@@ -638,3 +639,4 @@ Ver el [plan vigente de la demo](../05-backlog-demo/backlog-y-guion.md) para el 
 | 0.6 | 2026-12-03 | Nueva organización del equipo de telemarketing: 8 sedes y 8 operadores en parejas por sede. Nuevas RN-80 (equipos por sede) y RN-81 (desborde, que activa o desactiva una administradora); RN-03, RN-06 y RN-07 ajustadas. Nueva RN-19 (respuestas desde la app en coexistencia). Nuevas HU-41 (Demo), HU-42 (MVP) y HU-43 (Futuro). Horario de 07:45 a 22:00 y turnos de fin de semana. |
 | 0.7 | 2026-12-04 | Informe diario de telemarketing en el formato de la unidad: HU-44 (Demo), HU-45 (MVP), RN-82 (cómo se calcula cada columna), RN-83 (propósito de lo enviado e intención de inscripción) y RN-84 (cierre de jornada). HU-32 y HU-40 ajustadas. El desborde arranca apagado. |
 | 0.8 | 2026-12-18 | La demo prevista para el 16 pasa al 26 de diciembre. El backlog conserva el alcance mínimo y los recortes propuestos. HU-24 queda fuera del calendario de la demo. |
+| 0.9 | 2026-12-22 | RN-43 documenta el alcance aprobado para la demo de T-34 y aplaza las sugerencias por parecido. |

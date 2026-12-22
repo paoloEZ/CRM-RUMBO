@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
 from app.modulos.bandeja.asignacion import asignar_conversacion
+from app.modulos.bandeja.avisos import notificar_entrada
 from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.nucleo.telefonos import normalizar_telefono
@@ -286,6 +287,8 @@ def procesar(sesion: Session, lectura: Lectura) -> dict[str, int]:
         try:
             if isinstance(item, Entrante):
                 guardado = guardar_entrante(sesion, item)
+                if guardado.resultado == "guardado" and guardado.conversacion_id is not None:
+                    notificar_entrada(sesion, guardado.conversacion_id)
             elif isinstance(item, EcoApp):
                 guardado = guardar_eco(sesion, item)
             else:

@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.modulos.bandeja.asignacion import bloquear_reparto, repartir_cola
+from app.modulos.bandeja.avisos import Aviso, notificar
 from app.modulos.bandeja.horario import vencimiento_en_horario
 from app.nucleo.bd import obtener_motor
 
@@ -39,7 +40,7 @@ def cerrar_por_inactividad(sesion: Session, *, ahora: datetime | None = None) ->
                 estado = 'cerrada', cerrada_en = :ahora, motivo_cierre = 'sin_respuesta', cerrada_por = NULL
             FROM pendientes p
             WHERE c.id = p.id
-            RETURNING c.id, c.lead_id
+            RETURNING c.id, c.lead_id, c.operador_id
             """
         ),
         {"corte": corte, "ahora": ahora},
@@ -76,6 +77,8 @@ def cerrar_por_inactividad(sesion: Session, *, ahora: datetime | None = None) ->
             ),
             {"ids": leads, "ahora": ahora},
         )
+    for operador in sorted({c.operador_id for c in cerradas}):
+        notificar(sesion, operador, Aviso.CIERRE)
     return len(cerradas)
 
 
@@ -111,12 +114,11 @@ def _iniciar_plazos_anteriores(sesion: Session) -> None:
 
 
 def _devolver_vencidas(sesion: Session, ahora: datetime) -> int:
-    ids = (
-        sesion.execute(
-            text(
-                """
+    vencidas = sesion.execute(
+        text(
+            """
             WITH vencidas AS (
-                SELECT id FROM conversacion
+                SELECT id, operador_id FROM conversacion
                 WHERE estado = 'asignada' AND primera_respuesta_en IS NULL
                   AND primera_respuesta_vence_en <= :ahora
                 ORDER BY primera_respuesta_vence_en, id LIMIT 100
@@ -126,15 +128,12 @@ def _devolver_vencidas(sesion: Session, ahora: datetime) -> int:
                 operador_excluido_id = c.operador_id, operador_id = NULL, asignada_en = NULL,
                 primera_respuesta_vence_en = NULL, reasignaciones = least(c.reasignaciones + 1, 32767)
             FROM vencidas v WHERE c.id = v.id
-            RETURNING c.id
+            RETURNING c.id, v.operador_id
             """
-            ),
-            {"ahora": ahora},
-        )
-        .scalars()
-        .all()
-    )
-    if ids:
+        ),
+        {"ahora": ahora},
+    ).all()
+    if vencidas:
         sesion.execute(
             text(
                 """
@@ -142,9 +141,11 @@ def _devolver_vencidas(sesion: Session, ahora: datetime) -> int:
                 WHERE conversacion_id = ANY(:ids) AND fin IS NULL
                 """
             ),
-            {"ahora": ahora, "ids": ids},
+            {"ahora": ahora, "ids": [v.id for v in vencidas]},
         )
-    return len(ids)
+    for operador in sorted({v.operador_id for v in vencidas}):
+        notificar(sesion, operador, Aviso.REASIGNACION)
+    return len(vencidas)
 
 
 def procesar_temporizadores(sesion: Session, *, ahora: datetime | None = None) -> dict[str, int]:

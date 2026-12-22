@@ -282,3 +282,52 @@ a {
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
+
+/* --- Bandeja en vivo --- */
+.bandeja {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 800px;
+}
+
+.bandeja__encabezado,
+.bandeja__fila-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.bandeja__sonido {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bandeja__avisos,
+.bandeja__lista {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bandeja__avisos {
+  padding: var(--space-3);
+  color: var(--ink);
+  background: var(--brand-soft);
+  border-radius: var(--radius-md);
+}
+
+.bandeja__fila {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.bandeja p {
+  margin: 0;
+}

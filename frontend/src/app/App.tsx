@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { BarraSuperior } from "../componentes/BarraSuperior";
+import { Bandeja } from "../pantallas/Bandeja";
 import { Login } from "../pantallas/Login";
 import { Cargando, EnConstruccion, NoEncontrada, SinPermiso } from "../pantallas/Simples";
 import { ProveedorRutas, Redirigir, useRutas } from "./rutas";
@@ -13,9 +14,7 @@ const RUTAS: { camino: string; roles: Rol[]; pantalla: () => ReactNode }[] = [
   {
     camino: "/bandeja",
     roles: ["operador", "administradora"],
-    pantalla: () => (
-      <EnConstruccion id="P02" titulo="Bandeja" tarea="T-18" descripcion="Lista de conversaciones, chat y ficha del contacto." />
-    ),
+    pantalla: () => <Bandeja />,
   },
   {
     camino: "/supervision",

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { BarraSuperior } from "../componentes/BarraSuperior";
 import { Bandeja } from "../pantallas/Bandeja";
+import { Importaciones } from "../pantallas/Importaciones";
 import { Login } from "../pantallas/Login";
 import { Cargando, EnConstruccion, NoEncontrada, SinPermiso } from "../pantallas/Simples";
 import { ProveedorRutas, Redirigir, useRutas } from "./rutas";
@@ -36,9 +37,7 @@ const RUTAS: { camino: string; roles: Rol[]; pantalla: () => ReactNode }[] = [
   {
     camino: "/importaciones",
     roles: ["administradora"],
-    pantalla: () => (
-      <EnConstruccion id="P09" titulo="Importaciones" tarea="T-10" descripcion="Carga de bases de contactos y del informe de inscritos." />
-    ),
+    pantalla: () => <Importaciones />,
   },
   {
     camino: "/reportes",

@@ -12,13 +12,13 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 
 | Concepto | Valor |
 |---|---|
-| En `main` tras T-16 | 14 tareas (T-01 a T-09, T-12, T-13, T-15, T-16 y T-25). Las primeras nueve sumaban 19,5 h en la estimación histórica |
+| En `main` tras T-17 | 15 tareas (T-01 a T-09, T-12, T-13, T-15 a T-17 y T-25). Las primeras nueve sumaban 19,5 h en la estimación histórica |
 | T-12 | Integrada por el PR #18 y con prueba real aprobada. El plan reservó 2 h para su cierre. La implementación probada correspondía a 5 h en la estimación anterior |
 | Frente A, comunicaciones y atención | 11 tareas, 35,5 h |
 | Frente B, datos y reportes | 5 tareas, 16 h |
 | Preparación y ensayos | T-27 y T-28, 5 h |
 | Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
-| Pendiente tras T-16 | **14 tareas, 41,5 h-persona** |
+| Pendiente tras T-17 | **13 tareas, 39,5 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. Al iniciar el plan, la brecha era de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
@@ -44,8 +44,8 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 ### Dependencias y trabajo en paralelo
 
-- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-15 quedan 26 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
-- **Frente A:** T-25 deja disponible el ajuste del desborde por consola para T-15. T-13 registra la primera respuesta y los cambios de estado. T-15 usa la transición a espera del prospecto para repartir el siguiente cupo. T-16 ejecuta los temporizadores cada minuto. T-17 llevará a la bandeja los avisos de recepción y asignación. T-18 reúne envío, asignación y actualizaciones. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y llamar al reparto de T-15 al pasar a disponible. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
+- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-17 quedan 24 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
+- **Frente A:** T-25 deja disponible el ajuste del desborde por consola para T-15. T-13 registra la primera respuesta y los cambios de estado. T-15 usa la transición a espera del prospecto para repartir el siguiente cupo. T-16 ejecuta los temporizadores cada minuto. T-17 refresca la bandeja con avisos tras confirmar los cambios. T-18 añade las pestañas, el chat y el compositor sobre esa conexión. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y llamar al reparto de T-15 al pasar a disponible. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
 - **Frente B:** conviene preparar T-34 y los contratos, muestras ficticias y casos de T-10 en paralelo con la revisión de T-12. Tras aprobar esta primera entrega, usar una rama y un worktree propios desde `main`, con archivos de importación, catálogos y pruebas propios. Si hace falta cambiar el esquema, agregar una migración nueva. T-10 requiere T-34 y RN-30. T-11 puede preparar lector y casos de coincidencia en paralelo, pero su aceptación necesita T-10 y las etapas de T-20. T-23 puede preparar vistas y permisos de Metabase mientras llega T-11 y se verifican los eventos de atención del frente A. T-26 se cierra al comprobar los dos flujos de importación.
 - **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
 

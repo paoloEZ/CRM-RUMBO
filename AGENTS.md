@@ -43,6 +43,7 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-25 | Parámetros de asignación y cierre por consola con bitácora. El desborde comienza apagado. El alta de usuarios de prueba usa el script de T-05 |
 | T-15 | Motor de asignación inicial y reparto de la cola al liberar cupo, con historial transaccional. PR #22. T-19 puede llamar a `bloquear_reparto` y `asignar_siguiente` al pasar a disponible |
 | T-16 | Plazo de primera respuesta en horario hábil, exclusión del operador anterior, reparto al abrir, y cierre por inactividad. Tarea cada minuto y migración `0002` verificadas en Docker. PR #23 |
+| T-17 | Avisos privados de mensajes, asignación, reasignación y cierre por WebSocket tras confirmar las transacciones. La bandeja de conversaciones propias se actualiza al recibirlos y al reconectar. PR #24 |
 
 ### Evidencia de T-12
 
@@ -52,10 +53,10 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 
 | Tarea | Horas | Notas para empezar |
 |---|---|---|
-| T-17 Tiempo real | 2 | Implementación en `t-17-tiempo-real`. `/ws` entrega avisos privados tras confirmar mensajes, asignaciones, reasignaciones y cierres. La bandeja refresca sus conversaciones y recupera su estado al reconectar. Pendiente de integrar. |
-| T-18, T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
+| T-18 Bandeja | 5,5 | Reutilizar la lista viva de T-17 y el envío de T-13. Añadir pestañas, detalle del chat, ficha y compositor según P02. |
+| T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
 
-El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-16, quedan 41,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
+El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-17, quedan 39,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
 
 ## 4. Dónde está cada cosa
 

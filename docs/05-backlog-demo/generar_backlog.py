@@ -18,7 +18,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 
-HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-12", "T-13", "T-15", "T-16", "T-25"}
+HECHAS = {"T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09", "T-12", "T-13", "T-15", "T-16", "T-17", "T-25"}
 
 # (id, épica, título, alcance para la demo, HU/RN, horas, prioridad, depende de, día)
 T = [

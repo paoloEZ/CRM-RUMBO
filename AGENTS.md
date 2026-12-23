@@ -2,7 +2,7 @@
 
 Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Claude, ChatGPT, Gemini u otra) o una persona. Explica **qué es Rumbo, dónde estamos, qué falta, cómo trabajamos y qué hay que mejorar**. Léelo completo antes de tocar código.
 
-> Última actualización: 2026-12-18. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
+> Última actualización: 2026-12-23. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
 
 ---
 
@@ -45,18 +45,17 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-16 | Plazo de primera respuesta en horario hábil, exclusión del operador anterior, reparto al abrir, y cierre por inactividad. Tarea cada minuto y migración `0002` verificadas en Docker. PR #23 |
 | T-17 | Avisos privados de mensajes, asignación, reasignación y cierre por WebSocket tras confirmar las transacciones. La bandeja de conversaciones propias se actualiza al recibirlos y al reconectar. PR #24 |
 
+| T-18 | P02 con pestañas, filtros, chat, ficha de solo lectura y compositor. Integrada por el PR #28. [Validación en Docker](docs/guias/aceptacion-t18-docker.md) |
+| T-34 | Resolución de catálogos y confirmación de alias. Integrada por el PR #25. [Validación en Docker](docs/guias/aceptacion-t34-docker.md) |
+| T-10 | P09 con vista previa, confirmación y descarga de errores al importar contactos. Integrada por el PR #26. [Validación en Docker](docs/guias/aceptacion-t10-vista-previa.md) |
+
 ### Evidencia de T-12
 
 Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md) y [resultado de la prueba real con un remitente autorizado](docs/guias/validacion-t12-meta.md).
 
 ### Próximas tareas técnicas
 
-| Tarea | Horas | Notas para empezar |
-|---|---|---|
-| T-18 Bandeja | 5,5 | Bandeja P02 implementada en `t-18-bandeja`. Pendiente de revisión e integración. Ver la [validación de T-18 en Docker](docs/guias/aceptacion-t18-docker.md). |
-| T-33, T-19, T-20, T-22, T-21, T-34, T-10, T-11, T-26, T-23, T-27, T-28 | | Ver el plan por día en `docs/05-backlog-demo/backlog-y-guion.md`. |
-
-El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-17, quedan 39,5 h presupuestadas en dos frentes. T-34 y la preparación de T-10 pueden independizarse de T-12.
+Consulta el [relevo de ingeniería](docs/05-backlog-demo/handover.md) para el estado de ambos frentes, la evidencia y la primera asignación del nuevo ingeniero. El [backlog de la demo](docs/05-backlog-demo/backlog-y-guion.md) mantiene las prioridades, horas y dependencias.
 
 ## 4. Dónde está cada cosa
 
@@ -66,7 +65,7 @@ El plan del 18 de diciembre partió de 58,5 h hasta el congelamiento. Tras T-17,
 | Tablas, columnas y por qué | `docs/02-modelo-de-datos/` (modelo v0.7, esquema v1.6, diccionario, pruebas SQL) |
 | IA conversacional (Gemini, RAG) | `docs/03-diseno-ia/diseno-ia.md` (v0.4) |
 | Pantallas (P01…P14), wireframes y sistema de diseño | `docs/04-experiencia/` (v0.3, `rumbo-tokens.json`) |
-| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.5) |
+| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.6) |
 | Excel reales analizados y reglas de importación | `docs/06-datos-de-origen/` (los Excel reales **no** están en el repo) |
 | Conectar WhatsApp paso a paso | `docs/guias/conectar-whatsapp.md` |
 | Cómo levantar el backend, scripts, dependencias | `backend/README.md` |

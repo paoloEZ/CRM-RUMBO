@@ -1,6 +1,6 @@
 # 05 · Backlog de la demo y guion
 
-**CRM de Marketing y Telemarketing** · Versión 0.5 (propuesta) · 18 de diciembre de 2026
+**CRM de Marketing y Telemarketing** · Versión 0.6 (propuesta) · 23 de diciembre de 2026
 
 La demostración institucional es el **sábado 26 de diciembre de 2026**. El congelamiento propuesto es el **miércoles 23**, al cierre de la jornada en Bolivia. El plan concentra la construcción, la aceptación y la grabación del respaldo entre el 18 y el 23. El 24 y el 25 quedan disponibles para una comprobación breve si hace falta.
 
@@ -18,13 +18,15 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 | Frente B, datos y reportes | 5 tareas, 16 h |
 | Preparación y ensayos | T-27 y T-28, 5 h |
 | Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
-| Pendiente tras T-17 | **13 tareas, 39,5 h-persona** |
+| Pendiente tras T-17 | 13 tareas, 39,5 h-persona |
+| Corte del 23 de diciembre | 18 tareas integradas, 51 h del presupuesto inicial |
+| Pendiente al corte del 23 | **10 tareas, 27 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. Al iniciar el plan, la brecha era de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
 | Fuera del calendario | 7 deseables (16,5 h) y la tarea de IA (5 h) |
 
-Las estimaciones incluyen implementación, pruebas y revisión por tarea para el alcance de demo. El plan supone que Paolo revisa la primera entrega a tiempo para iniciar el desarrollo el 18 y que hay dos personas técnicas disponibles. Con dos personas de 6 h y sin el fin de semana quedan 48 h-persona: el alcance completo no cabe. Con una sola persona, hay que acordar un guion reducido o revisar el alcance y la fecha del congelamiento.
+Las estimaciones incluyen implementación, pruebas y revisión para el alcance de la demo. El calendario y la capacidad de la tabla se formularon el 18 de diciembre. El saldo al corte mide el esfuerzo presupuestado, y la capacidad disponible al cierre del 23 debe confirmarse con Paolo antes de decidir el candidato y el alcance del ensayo. El [relevo de ingeniería](handover.md) registra la próxima asignación y el estado de los dos frentes.
 
 ---
 
@@ -46,13 +48,13 @@ Las marcas indican integración en `main`. Las horas de las filas integradas con
 | T-09 ✅ | Datos | Normalización de teléfonos | RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06) | RN-30 | 2 | T-04 |
 | T-12 ✅ | WhatsApp | Recepción de mensajes | Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba | RN-12, RN-17, RN-19, RNF-01 | 2 | T-07, T-09 |
 | T-25 ✅ | Administración | Parámetros y usuarios | Cambio de parámetros de asignación y cierre con bitácora, incluido el desborde; alta de usuarios de prueba por script | HU-34, HU-35, RN-81, RN-91 | 1,5 | T-05 |
-| T-34 | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
+| T-34 ✅ | Datos | Alias de catálogos | Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación | RN-43 | 2 | T-03, T-09 |
 | T-13 ✅ | WhatsApp | Envío de mensajes | Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h | HU-02, HU-10, RN-16 | 4 | T-12 |
 | T-15 ✅ | Asignación | Motor de asignación | Equipo de sede, rotación con tope, continuidad, desborde configurable y reparto de cola al liberar cupo. Contrato de disponibilidad para T-19 y pruebas simultáneas en PostgreSQL | RN-01 a RN-04, RN-07, RN-09, RN-80, RN-81 | 7 | T-08, T-12, T-25 |
 | T-16 ✅ | Asignación | Temporizadores | Plazo hábil, reasignación sin el operador anterior, reparto al abrir el horario y cierre tras 72 h por defecto. Ejecución cada minuto | RN-05, RN-09, RN-15 | 2,5 | T-15 |
 | T-17 ✅ | Bandeja | Tiempo real | WebSocket con avisos privados tras guardar mensajes, asignar, reasignar y cerrar. Bandeja en vivo con reconexión | HU-04, RNF-03 | 2 | T-12, T-15 |
-| T-10 | Datos | Importar bases de contactos | Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores | HU-29, RN-40, RN-44, RN-47 | 5 | T-09, T-34 |
-| T-18 | Bandeja | Bandeja: lista y chat | Lista con pestañas, chat y compositor, según el wireframe P02 | HU-01 a HU-04 | 5,5 | T-06, T-13, T-15, T-17 |
+| T-10 ✅ | Datos | Importar bases de contactos | Detección de encabezados, datos a nivel de archivo, unión de columnas, nombre de perfil, etiqueta de origen y marca sin WhatsApp; sin historiales (RN-47); vista previa y errores | HU-29, RN-40, RN-44, RN-47 | 5 | T-09, T-34 |
+| T-18 ✅ | Bandeja | Bandeja: lista y chat | Lista con pestañas, chat y compositor, según el wireframe P02 | HU-01 a HU-04 | 5,5 | T-06, T-13, T-15, T-17 |
 | T-33 | Bandeja | Bandeja: acciones | Tomar, Transferir y Cerrar con motivo; botones deshabilitados con su explicación | HU-05 a HU-08 | 4 | T-18, T-16 |
 | T-19 | Bandeja | Estado del operador | Selector disponible, pausa, desconectado y señal de sesión; sin detección automática de desconexión | HU-05 | 1 | T-18 |
 | T-20 | Leads | Ficha y etapas del lead | Ficha mínima junto al chat, tutor para menores, marca de intención de inscribirse, etapas automáticas, perdido con motivo | HU-15, HU-16, RN-20, RN-21, RN-35 | 4 | T-33 |
@@ -91,9 +93,9 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 ### Dependencias y trabajo en paralelo
 
-- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras T-17 quedan 24 h estimadas en este camino. La espera de revisiones y de Meta puede alargarlo.
+- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Al corte del 23, el tramo pendiente va de T-33 a T-28 y suma 18,5 h presupuestadas. La espera de revisiones y de Meta puede alargarlo.
 - **Frente A:** T-25 deja disponible el ajuste del desborde por consola para T-15. T-13 registra la primera respuesta y los cambios de estado. T-15 usa la transición a espera del prospecto para repartir el siguiente cupo. T-16 ejecuta los temporizadores cada minuto. T-17 refresca la bandeja con avisos tras confirmar los cambios. T-18 añade pestañas, filtros, ficha, historial y compositor sobre esa conexión. La [guía de validación en Docker](../guias/aceptacion-t18-docker.md) reproduce el chat en vivo, los ecos y la entrega. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y llamar al reparto de T-15 al pasar a disponible. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
-- **Frente B:** conviene preparar T-34 y los contratos, muestras ficticias y casos de T-10 en paralelo con la revisión de T-12. Tras aprobar esta primera entrega, usar una rama y un worktree propios desde `main`, con archivos de importación, catálogos y pruebas propios. Si hace falta cambiar el esquema, agregar una migración nueva. T-10 requiere T-34 y RN-30. T-11 puede preparar lector y casos de coincidencia en paralelo, pero su aceptación necesita T-10 y las etapas de T-20. T-23 puede preparar vistas y permisos de Metabase mientras llega T-11 y se verifican los eventos de atención del frente A. T-26 se cierra al comprobar los dos flujos de importación.
+- **Frente B.** T-34 y T-10 están integradas. El PR #27 adelanta el lector y el cruce de T-11. Su cierre requiere las etapas de T-20. Se pueden preparar las vistas y los permisos de Metabase para T-23 mientras llega T-11 y se verifican los eventos de atención. T-26 se cierra al comprobar los dos flujos de importación. El frente de datos trabaja en su propio worktree desde `main`.
 - **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
 
 ### Hitos de control
@@ -118,7 +120,7 @@ Siguen vigentes los recortes del 4 de diciembre para T-21 (versiones de artícul
 3. T-17: actualizar la bandeja por consulta cada 3 segundos (≈1 h).
 4. T-11: cargar el Excel de inscritos por script y conservar los mismos criterios de cruce y resultados (≈1,5 h).
 
-Los cuatro recortes ahorran unas **4,25 h**, insuficientes para cubrir la brecha de una sola persona. Si sigue faltando capacidad, el guion reducido se acuerda antes del 21. Se preservan los permisos, la ventana de 24 h, la deduplicación, el tope de asignación y los criterios de inscripción.
+Los cuatro recortes originales sumaban unas **4,25 h** de ahorro. T-34 y T-17 ya están integradas al corte del 23. Para ajustar lo que queda, Paolo decide el guion reducido según lo que pueda ensayarse. Se preservan los permisos, la ventana de 24 h, la deduplicación, el tope de asignación y los criterios de inscripción.
 
 **Alcance mínimo:** importar contactos desde un Excel ficticio, verificar un mensaje entrante de prueba y responder desde la bandeja, demostrar asignación por sede y tope, completar la ficha mínima, cruzar inscritos y exportar el informe diario con su consolidado. El escenario de reserva conserva recepción simulada identificada como tal si todavía falta aceptación de Meta o falla el acceso en vivo. Los pasos extendidos se muestran solo después de ensayarlos.
 
@@ -176,9 +178,9 @@ Si falla internet o Meta durante la demo, se muestra el video local para los pas
 
 | Riesgo | Señal temprana | Respuesta |
 |---|---|---|
-| Meta, túnel o remitente | Evento firmado de ejemplo sin persistencia de un mensaje real, token vencido o callback caído | Ejecutar la comprobación autorizada cuanto antes. T-27 verifica URL fija y respaldo |
+| Meta, túnel o remitente | Credencial de prueba vencida o callback caído | T-27 verifica la URL fija y el respaldo. T-28 comprueba el recorrido real con el entorno de prueba |
 | Disponibilidad o demora de revisión | Primera entrega pendiente el 18 o dos personas sin disponibilidad el 19 y 20 | Recalcular la capacidad ese día y confirmar el guion que se puede ensayar |
-| Integración de bandeja y asignación | El 21 faltan envío, permisos de acceso, cola o cierre | Cerrar primero el recorrido básico. Usar el recorte de T-17 si los eventos retrasan la bandeja |
+| Integración de bandeja y asignación | Faltan permisos, toma, transferencia o cierre en el candidato | Priorizar T-33 y comprobar asignación, reposición de cupo y avisos con dos sesiones |
 | Cruce e informe | El 22 falta un resultado de T-11 que pueda conciliarse con el archivo y la ficha | Adelantar las pruebas con muestras, aplicar los recortes acordados y reconciliar el consolidado con el informe diario |
 | Ensayo y entorno | El 23 no hay dos ensayos completos o respaldo utilizable | Congelar la versión estable y grabar antes de cerrar el día los segmentos comprobados |
 
@@ -193,3 +195,4 @@ Si falla internet o Meta durante la demo, se muestra el video local para los pas
 | 0.3 | 2026-12-03 | Empezar limpio (RN-47): T-10 importa solo personas e intereses, con etiqueta de origen, sin historiales (5 → 4 h). |
 | 0.4 | 2026-12-04 | T-01 y T-02 hechas; T-03 pasa al 4. Parejas por sede y desborde (T-15 +2 h, T-08 +0,5 h), respuestas desde la app (T-12 +1 h), informe diario en el formato de la unidad (T-23 +0,5 h, con la vista ya probada). Recortes 3 y 4 aplicados de antemano (T-21 −0,5 h, T-11 −1 h; candidatos por nombre parecido a T-32). Nueva T-36 (cierre de jornada, deseable). Plan por día recalculado; congelamiento el lunes 14; guion con reparto por sede e informe diario. |
 | 0.5 | 2026-12-18 | Demostración el 26 y congelamiento propuesto el 23. T-07 integrada. T-12 en revisión. La aceptación real se completó tras publicar el PR #18. Reestimación del esfuerzo, dependencias y capacidad en dos frentes. [Calendario anterior](https://github.com/paoloEZ/CRM-RUMBO/blob/d6a434e/docs/05-backlog-demo/backlog-y-guion.md) de la demo prevista para el 16. |
+| 0.6 | 2026-12-23 | T-18, T-34 y T-10 integradas en main. Saldo de trabajo actualizado y relevo de ingeniería documentado. |

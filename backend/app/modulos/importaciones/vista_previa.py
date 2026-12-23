@@ -3,17 +3,16 @@
 from collections import Counter
 from dataclasses import asdict, dataclass
 from json import dumps
-from re import fullmatch
 from typing import Final
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.modulos.catalogos import CatalogoImportacion, ResolucionCatalogo
-from app.nucleo.telefonos import Pais, Telefono, normalizar_telefono
+from app.nucleo.telefonos import Pais, Telefono
 from app.nucleo.texto import normalizar_texto
 
-from .archivos import Archivo, Campo, ErrorArchivo, Fila, campo_sugerido, detectar_encabezado, texto
+from .archivos import Archivo, Campo, ErrorArchivo, Fila, campo_sugerido, detectar_encabezado, telefono_de_celda, texto
 
 _OPCIONES: Final = {
     "sede": "SELECT id, nombre, NULL AS contexto FROM crm.sede",
@@ -69,13 +68,6 @@ def _mapeo(encabezado: Fila, mapeo: dict[int, Campo] | None) -> dict[int, Campo]
     return sugerido
 
 
-def _telefono(valor: object, pais: Pais) -> Telefono:
-    # Una notación científica con un exponente de miles nunca describe un teléfono.
-    if isinstance(valor, str) and fullmatch(r"[\d.,]+[eE]\+?0*[1-9]\d{3,}", valor.strip()):
-        return Telefono(valor, None, "invalido", "Formato de teléfono no reconocido")
-    return normalizar_telefono(valor, pais)
-
-
 def _opciones(sesion: Session, tipo: str) -> list[dict]:
     filas = sesion.execute(text(_OPCIONES[tipo] + " ORDER BY nombre, contexto, id")).mappings()
     return [dict(fila) for fila in filas]
@@ -121,7 +113,7 @@ def preparar(
             valor = texto(fila.valor(pos))
             if valor:
                 valores[campo] = f"{valores[campo]} {valor}" if campo in valores else valor
-        telefono = _telefono(fila.valor(posicion_telefono), pais) if posicion_telefono else None
+        telefono = telefono_de_celda(fila.valor(posicion_telefono), pais) if posicion_telefono else None
         resoluciones = {tipo: catalogo.resolver(valores.get(tipo)) for tipo, catalogo in catalogos.items()}
         for tipo, resultado in resoluciones.items():
             if resultado.estado in {"ambigua", "desconocida"} and tipo not in opciones:

@@ -216,7 +216,7 @@ docker @rumboT16Compose stop backend db
 
 La bandeja consulta `GET /bandeja/conversaciones` para mostrar las conversaciones abiertas del usuario autenticado y el último mensaje visible. Los avisos de `/ws` actualizan esa vista y se muestran en pantalla. El navegador puede activar el sonido de nuevas asignaciones desde la bandeja.
 
-El canal exige una sesión vigente del mismo origen. Los avisos llevan solo el tipo de evento. El backend dirige los cambios al operador correspondiente. En una reasignación reciben el aviso el operador anterior y el nuevo, cada uno actualiza su lista. Las transacciones que cambian estado llaman a `notificar(sesion, usuario_id, tipo)` antes de confirmar. PostgreSQL entrega el aviso cuando la transacción queda confirmada. La interfaz vuelve a consultar la lista al reconectarse. La bandeja completa de T-18 usará este mismo canal para refrescar el chat y la ficha.
+El canal exige una sesión vigente del mismo origen. Los avisos llevan solo el tipo de evento. El backend dirige los cambios al operador correspondiente. En una reasignación reciben el aviso el operador anterior y el nuevo, cada uno actualiza su lista. Las transacciones que cambian estado llaman a `notificar(sesion, usuario_id, tipo)` antes de confirmar. PostgreSQL entrega el aviso cuando la transacción queda confirmada. La interfaz vuelve a consultar la lista al reconectarse. T-18 usa este mismo canal para refrescar el chat y la ficha.
 
 ### Validación de T-17 en Docker
 
@@ -278,6 +278,18 @@ Al terminar, detén los contenedores. El volumen aislado conserva la evidencia.
 ~~~powershell
 docker @rumboT17Compose stop frontend backend db
 ~~~
+
+## Bandeja, chat y ficha (T-18)
+
+La bandeja separa **Me deben respuesta**, **Esperando al prospecto** y **Cola**. Los filtros aplican por línea, etapa del lead vigente y texto del contacto o del último mensaje. El chat muestra autor, hora, entrega y plazo de primera respuesta. La ficha de solo lectura incluye el lead vigente y el historial de conversaciones cerradas del contacto.
+
+`GET /bandeja/conversaciones` conserva la lista de conversaciones activas propias. La interfaz solicita además la cola con `incluir_cola=true`. Su alcance sigue RN-06. `GET /bandeja/conversaciones/{id}` entrega las últimas 50 entradas. El parámetro `antes` pagina el chat y `anterior` abre una conversación cerrada del mismo contacto desde la conversación autorizada.
+
+El compositor envía texto o una imagen PNG o JPEG de hasta 5 MB. Para un archivo local, el mismo POST de T-13 admite `imagen_base64` e `imagen_mime` y pide un ID de medio a Meta después de validar el operador, la línea y la ventana de 24 h. T-20 incorpora la edición de ficha, T-21 los artículos y atajos y T-33 las acciones sobre la conversación.
+
+Los envíos, ecos de coexistencia y cambios de entrega publican `chat_actualizado` en la transacción de guardado. La interfaz también refresca tras el envío local y al restablecer el socket. Si el socket vence, la interfaz verifica la cookie vigente antes de conectar de nuevo. Un 401 descarta la vista privada y devuelve al ingreso.
+
+Consulta los [comandos y pasos de validación en Docker](../docs/guias/aceptacion-t18-docker.md).
 
 ## Catálogos provisionales
 

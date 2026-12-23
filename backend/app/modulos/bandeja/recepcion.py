@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
 from app.modulos.bandeja.asignacion import asignar_conversacion
-from app.modulos.bandeja.avisos import notificar_entrada
+from app.modulos.bandeja.avisos import Aviso, notificar_conversacion, notificar_entrada
 from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.nucleo.telefonos import normalizar_telefono
@@ -270,6 +270,7 @@ def guardar_eco(sesion: Session, e: EcoApp) -> Guardado:
     # RN-19: cuenta como respuesta humana (detiene la primera respuesta y aplica RN-13).
     # En la cola o cerrada no cambia el estado; quien la reciba verá lo respondido.
     registrar_respuesta(sesion, conversacion_id, e.momento)
+    notificar_conversacion(sesion, conversacion_id, Aviso.CHAT)
     return Guardado("guardado", conversacion_id, mensaje_id)
 
 

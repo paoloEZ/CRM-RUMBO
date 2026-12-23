@@ -287,7 +287,6 @@ a {
 .bandeja {
   display: grid;
   gap: var(--space-4);
-  max-width: 800px;
 }
 
 .bandeja__encabezado,
@@ -323,11 +322,255 @@ a {
 
 .bandeja__fila {
   display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  padding: 0;
   overflow-wrap: anywhere;
 }
 
 .bandeja p {
   margin: 0;
+}
+
+/* --- Lista y chat de la bandeja --- */
+.bandeja__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(235px, 320px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.bandeja__conversaciones {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bandeja__abrir {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bandeja__abrir:hover,
+.bandeja__abrir[aria-pressed="true"] {
+  background: var(--brand-soft);
+}
+
+.chat {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.chat__mensajes {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(65vh, 620px);
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.chat__mensaje {
+  display: grid;
+  gap: var(--space-1);
+  justify-self: start;
+  max-width: min(86%, 560px);
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.chat__mensaje--saliente {
+  justify-self: end;
+  background: var(--brand-soft);
+}
+
+.chat__mensaje--interna {
+  background: var(--warning-soft, var(--surface-sunken));
+}
+
+.chat__mensaje p {
+  white-space: pre-wrap;
+}
+
+.chat__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+@media (max-width: 740px) {
+  .bandeja__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.bandeja__pestanas,
+.bandeja__filtros,
+.bandeja__detalle,
+.ficha,
+.ficha__historial {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bandeja__pestanas {
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-1);
+}
+
+.bandeja__pestanas button,
+.ficha__historial button {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bandeja__pestanas button {
+  font-weight: 600;
+  font-size: var(--text-caption-size);
+}
+
+.bandeja__pestanas button[aria-pressed="true"],
+.ficha__historial button:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.bandeja__pestanas span {
+  display: block;
+}
+
+.bandeja__filtros {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.bandeja__filtros label:first-child {
+  grid-column: 1 / -1;
+}
+
+.bandeja__filtros label,
+.chat__compositor fieldset {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.bandeja__filtros input,
+.bandeja__filtros select,
+.chat__compositor textarea {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2);
+  color: inherit;
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.bandeja__plazo {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.bandeja__detalle {
+  min-width: 0;
+  align-items: start;
+}
+
+.bandeja__detalle--ficha {
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 340px);
+}
+
+.chat__encabezado,
+.chat__adjuntar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.chat__compositor:empty {
+  display: none;
+}
+
+.chat__compositor fieldset {
+  gap: var(--space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.chat__compositor textarea {
+  resize: vertical;
+}
+
+.chat__compositor input[type="file"] {
+  max-width: 100%;
+}
+
+.chat__compositor button[type="submit"] {
+  justify-self: start;
+}
+
+.chat__mensaje--ia {
+  border-inline-start: 3px solid var(--brand);
+}
+
+.ficha {
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.ficha h3,
+.ficha dl {
+  margin: 0;
+}
+
+.ficha dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.ficha dd {
+  margin: 0;
+}
+
+.ficha__historial {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  gap: var(--space-2);
+}
+
+.ficha__historial button {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+@media (max-width: 1080px) {
+  .bandeja__detalle--ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

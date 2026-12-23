@@ -1,6 +1,7 @@
 """Recepción de avisos privados, confirmados en PostgreSQL (T-17)."""
 
 import json
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -12,6 +13,7 @@ pytest.importorskip("httpx2")
 pytest.importorskip("psycopg")
 pytest.importorskip("sqlalchemy")
 
+import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
@@ -21,10 +23,13 @@ from sqlalchemy.pool import NullPool  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
 from app.canales.meta import webhook  # noqa: E402
+from app.canales.meta.eventos import EcoApp, EstadoEntrega, Lectura  # noqa: E402
 from app.canales.meta.firma import firma_esperada  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modulos.bandeja import envio  # noqa: E402
 from app.modulos.bandeja.asignacion import asignar_conversacion  # noqa: E402
 from app.modulos.bandeja.avisos import notificar_entrada  # noqa: E402
+from app.modulos.bandeja.recepcion import procesar  # noqa: E402
 from app.modulos.bandeja.temporizadores import cerrar_por_inactividad, procesar_temporizadores  # noqa: E402
 from app.nucleo.autenticacion import COOKIE  # noqa: E402
 from app.nucleo.config import obtener_config  # noqa: E402
@@ -96,10 +101,10 @@ def bandeja_confirmada():
             sesion.execute(text("DELETE FROM usuario WHERE id IN (:a, :b)"), {"a": uid, "b": segundo})
 
 
-def poner_cookie(cliente, uid):
+def poner_cookie(cliente, uid, duracion=timedelta(minutes=5)):
     secreto = obtener_config().secreto_sesion.get_secret_value()
     cliente.cookies.clear()
-    cliente.cookies.set(COOKIE, crear_token(uid, "operador", datetime.now(UTC), timedelta(minutes=5), secreto))
+    cliente.cookies.set(COOKIE, crear_token(uid, "operador", datetime.now(UTC), duracion, secreto))
 
 
 def test_websocket_rechaza_conexion_sin_sesion():
@@ -236,3 +241,116 @@ def test_asignacion_reasignacion_y_cierre_actualizan_solo_las_bandejas_implicada
 
                 assert aviso_cierre.result(timeout=4) == {"tipo": "cierre"}
                 assert cliente.get("/bandeja/conversaciones").json() == []
+
+
+def test_chat_refresca_envio_imagen_eco_y_entrega_confirmados(bandeja_confirmada, monkeypatch):
+    motor, uid, cid, _, etiqueta, otro = bandeja_confirmada
+    linea_externa = str(int(etiqueta, 16))
+    ahora = datetime.now(UTC)
+    externo = f"wamid.T18.{etiqueta}"
+    with Session(motor) as sesion, sesion.begin():
+        sesion.execute(
+            text("UPDATE linea SET externo_id = :l WHERE id = (SELECT linea_id FROM conversacion WHERE id = :c)"),
+            {"l": linea_externa, "c": cid},
+        )
+        sesion.execute(
+            text(
+                "UPDATE contacto SET telefono_e164 = '+59170000018' "
+                "WHERE id = (SELECT contacto_id FROM conversacion WHERE id = :c)"
+            ),
+            {"c": cid},
+        )
+        sesion.execute(text("UPDATE conversacion SET ultimo_entrante_en = :t WHERE id = :c"), {"t": ahora, "c": cid})
+
+    config = obtener_config().model_copy(update={"meta_whatsapp_token": SecretStr("token-ficticio-t18")})
+    monkeypatch.setattr(envio, "obtener_config", lambda: config)
+    png = b"\x89PNG\r\n\x1a\ncontenido-sintetico"
+    llamadas = []
+
+    def meta_simulada(url, **argumentos):
+        llamadas.append(url.rsplit("/", maxsplit=1)[-1])
+        if url.endswith("/media"):
+            assert argumentos["files"]["file"] == ("adjunto.png", png, "image/png")
+            return httpx.Response(200, json={"id": "42"})
+        assert argumentos["json"]["image"] == {"id": "42", "caption": "Imagen ficticia"}
+        return httpx.Response(200, json={"messages": [{"id": externo}]})
+
+    monkeypatch.setattr(envio.meta.httpx, "post", meta_simulada)
+    ruta = f"/bandeja/conversaciones/{cid}"
+    imagen = {
+        "tipo": "imagen",
+        "texto": "Imagen ficticia",
+        "imagen_mime": "image/png",
+        "imagen_base64": b64encode(png).decode("ascii"),
+    }
+    with ThreadPoolExecutor(max_workers=2) as hilos, TestClient(app) as cliente:
+        poner_cookie(cliente, otro)
+        with cliente.websocket_connect("/ws", headers=ORIGEN) as ajeno:
+            aviso_ajeno = hilos.submit(ajeno.receive_json)
+            try:
+                assert cliente.post(ruta + "/mensajes", json=imagen).status_code == 403
+                poner_cookie(cliente, uid)
+                with cliente.websocket_connect("/ws", headers=ORIGEN) as socket:
+                    invalida = {**imagen, "imagen_base64": "AAAA"}
+                    assert cliente.post(ruta + "/mensajes", json=invalida).status_code == 422
+                    assert llamadas == []
+                    assert cliente.post(ruta + "/mensajes", json=imagen).status_code == 201
+                    esperar_aviso(hilos, socket, "chat_actualizado")
+                    assert llamadas == ["media", "messages"]
+                    assert cliente.get(ruta).json()["mensajes"][0]["estado_entrega"] == "enviado"
+
+                    with Session(motor) as sesion:
+                        entrega = EstadoEntrega(linea_externa, externo, "entregado", ahora + timedelta(seconds=1))
+                        assert procesar(sesion, Lectura(estados=[entrega])) == {"estado_guardado": 1}
+                    esperar_aviso(hilos, socket, "chat_actualizado")
+                    assert cliente.get(ruta).json()["mensajes"][0]["estado_entrega"] == "entregado"
+
+                    eco = EcoApp(
+                        linea_externa,
+                        etiqueta,
+                        None,
+                        f"wamid.eco.{etiqueta}",
+                        ahora + timedelta(seconds=2),
+                        "texto",
+                        "Eco ficticio",
+                        {},
+                    )
+                    with Session(motor) as sesion:
+                        assert procesar(sesion, Lectura(ecos=[eco])) == {"eco_guardado": 1}
+                    esperar_aviso(hilos, socket, "chat_actualizado")
+                    assert any(m["autor_tipo"] == "app" for m in cliente.get(ruta).json()["mensajes"])
+                with pytest.raises(TimeoutError):
+                    aviso_ajeno.result(timeout=0.2)
+            finally:
+                # Desbloquear el lector aun cuando falle una aserción previa.
+                with Session(motor) as sesion, sesion.begin():
+                    sesion.execute(
+                        text("SELECT pg_notify('rumbo_bandeja', :destino)"), {"destino": f"mensaje_nuevo:{otro}"}
+                    )
+                aviso_ajeno.result(timeout=4)
+
+
+def test_chat_puede_reconectar_con_cookie_renovada_y_vence_sin_ella(bandeja_confirmada):
+    motor, uid, cid, _, _, _ = bandeja_confirmada
+    ruta = f"/bandeja/conversaciones/{cid}"
+    with ThreadPoolExecutor(max_workers=1) as hilos, TestClient(app) as cliente:
+        poner_cookie(cliente, uid, timedelta(seconds=2))
+        with cliente.websocket_connect("/ws", headers=ORIGEN) as socket:
+            with pytest.raises(WebSocketDisconnect) as error:
+                hilos.submit(socket.receive_json).result(timeout=4)
+            assert error.value.code == 1008
+        assert cliente.get(ruta).status_code == 401
+
+        with Session(motor) as sesion, sesion.begin():
+            sesion.execute(
+                text(
+                    "INSERT INTO mensaje (conversacion_id, direccion, autor_tipo, texto) "
+                    "VALUES (:c, 'entrante', 'prospecto', 'Durante la desconexión')"
+                ),
+                {"c": cid},
+            )
+            notificar_entrada(sesion, cid)
+
+        poner_cookie(cliente, uid)
+        with cliente.websocket_connect("/ws", headers=ORIGEN):
+            assert cliente.get(ruta).json()["mensajes"][0]["texto"] == "Durante la desconexión"

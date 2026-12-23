@@ -84,3 +84,7 @@ El volumen queda disponible. Para repetir desde cero, inicia un proyecto nuevo c
 - Docker Desktop, proyecto y volumen nuevos, sobre `48cfedf` de `main` con T-34 y T-10. Alembic informó `0002 (head)` y la suite completa obtuvo **213 pruebas aprobadas** con `-W error`. Ruff pasó sobre los archivos tocados. También pasaron la revisión de tipos y la compilación del frontend.
 - Chrome con datos ficticios mostró las pestañas, filtros, tres columnas en escritorio, ficha plegable, historial de solo lectura y eco sin recargar. También se comprobó el estado de entrega al reconectar y la salida al ingreso al invalidar la cookie.
 - El escenario local usa PostgreSQL real y eventos ficticios. La aceptación real previa de WhatsApp corresponde al [envío de T-13](envio-whatsapp.md#resultado-de-la-prueba-real). La ejecución de T-18 usó Meta simulada para verificar el envío de la imagen desde el nuevo compositor.
+
+## Validación manual de Paolo en Docker
+
+Confirmó que funcionaron las pestañas, los filtros y la ficha. Al reconectar, el eco apareció como **Entregado** en el mismo chat sin recargar la página.

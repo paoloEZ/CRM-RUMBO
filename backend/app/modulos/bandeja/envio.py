@@ -1,7 +1,9 @@
 """Respuesta por WhatsApp desde una conversación asignada (T-13)."""
 
+import binascii
 import json
 import re
+from base64 import b64decode
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal, Self
 
@@ -11,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.canales.meta import envio as meta
+from app.modulos.bandeja.avisos import Aviso, notificar_conversacion
 from app.modulos.bandeja.mensajes import bloquear_envio_linea, registrar_respuesta
 from app.nucleo.autenticacion import UsuarioActual, requiere_rol
 from app.nucleo.bd import obtener_sesion
@@ -34,19 +37,35 @@ class EnvioImagen(BaseModel):
     texto: str | None = Field(default=None, max_length=1024)
     imagen_meta_id: str | None = Field(default=None, pattern=r"^[0-9]{1,40}$")
     imagen_url: HttpUrl | None = None
+    imagen_base64: str | None = Field(default=None, min_length=4, max_length=4 * ((5_000_000 + 2) // 3))
+    imagen_mime: Literal["image/png", "image/jpeg"] | None = None
 
     @model_validator(mode="after")
     def validar_imagen(self) -> Self:
-        if (self.imagen_meta_id is None) == (self.imagen_url is None):
-            raise ValueError("Indica un identificador de imagen de Meta o una URL HTTPS.")
+        if sum(opcion is not None for opcion in (self.imagen_meta_id, self.imagen_url, self.imagen_base64)) != 1:
+            raise ValueError("Indica un único origen para la imagen.")
+        if (self.imagen_base64 is None) != (self.imagen_mime is None):
+            raise ValueError("Indica el formato del archivo adjunto.")
         if self.imagen_url and (
             self.imagen_url.scheme != "https" or self.imagen_url.username or self.imagen_url.password
         ):
             raise ValueError("La URL de la imagen debe usar HTTPS y carecer de credenciales.")
         return self
 
-    def para_meta(self) -> dict:
-        imagen = {"id": self.imagen_meta_id} if self.imagen_meta_id else {"link": str(self.imagen_url)}
+    def adjunto(self) -> bytes:
+        assert self.imagen_base64 is not None
+        firma = b"\x89PNG\r\n\x1a\n" if self.imagen_mime == "image/png" else b"\xff\xd8\xff"
+        try:
+            imagen = b64decode(self.imagen_base64, validate=True)
+        except (ValueError, binascii.Error):
+            imagen = b""
+        if not imagen.startswith(firma) or len(imagen) <= len(firma) or len(imagen) > 5_000_000:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Adjunta una imagen PNG o JPEG de hasta 5 MB.")
+        return imagen
+
+    def para_meta(self, adjunto_id: str | None = None) -> dict:
+        imagen_id = adjunto_id or self.imagen_meta_id
+        imagen = {"id": imagen_id} if imagen_id else {"link": str(self.imagen_url)}
         if self.texto:
             imagen["caption"] = self.texto
         return {"type": "image", "image": imagen}
@@ -138,7 +157,15 @@ def enviar_mensaje(
         telefono_entrante or conversacion["telefono"],
         preferir_telefono=conversacion["es_prueba"] and bool(telefono_entrante),
     )
-    contenido = envio.para_meta()
+    if isinstance(envio, EnvioImagen) and envio.imagen_base64 is not None:
+        assert envio.imagen_mime is not None
+        try:
+            media_id = meta.cargar_imagen(config, linea, envio.adjunto(), envio.imagen_mime)
+        except meta.ErrorEnvio as fallo:
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(fallo)) from None
+        contenido = envio.para_meta(media_id)
+    else:
+        contenido = envio.para_meta()
 
     externo = error = None
     estado: Literal["enviado", "pendiente", "fallido"] = "enviado"
@@ -169,5 +196,6 @@ def enviar_mensaje(
     ).scalar_one()
     if estado == "enviado":
         registrar_respuesta(sesion, conversacion_id, momento)
+    notificar_conversacion(sesion, conversacion_id, Aviso.CHAT)
     sesion.commit()
     return MensajeEnviado(id=id_mensaje, tipo=envio.tipo, texto=envio.texto, estado_entrega=estado, error_detalle=error)

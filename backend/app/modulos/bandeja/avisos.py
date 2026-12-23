@@ -11,6 +11,7 @@ class Aviso(StrEnum):
     ASIGNACION = "asignacion"
     REASIGNACION = "reasignacion"
     CIERRE = "cierre"
+    CHAT = "chat_actualizado"
     SINCRONIZAR = "sincronizar"
 
 
@@ -22,7 +23,7 @@ def notificar(sesion: Session, usuario_id: int, tipo: Aviso) -> None:
     )
 
 
-def notificar_entrada(sesion: Session, conversacion_id: int) -> None:
+def notificar_conversacion(sesion: Session, conversacion_id: int, tipo: Aviso) -> None:
     sesion.execute(
         text(
             """
@@ -30,5 +31,9 @@ def notificar_entrada(sesion: Session, conversacion_id: int) -> None:
             FROM conversacion WHERE id = :id AND operador_id IS NOT NULL
             """
         ),
-        {"id": conversacion_id, "tipo": Aviso.MENSAJE.value},
+        {"id": conversacion_id, "tipo": tipo.value},
     )
+
+
+def notificar_entrada(sesion: Session, conversacion_id: int) -> None:
+    notificar_conversacion(sesion, conversacion_id, Aviso.MENSAJE)

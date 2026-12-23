@@ -37,13 +37,14 @@ function mensajePara(estado: number, cuerpo: unknown): string {
 
 async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, signal?: AbortSignal): Promise<T> {
   let respuesta: Response;
+  const archivo = cuerpo instanceof Blob;
   try {
     respuesta = await fetch(`/api${ruta}`, {
       method: metodo,
       credentials: "same-origin",
       signal,
-      headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      headers: archivo || cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+      body: archivo ? cuerpo : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorApi(MENSAJES[0], 0);
@@ -65,4 +66,5 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, sign
 export const api = {
   get: <T>(ruta: string, signal?: AbortSignal) => solicitar<T>("GET", ruta, undefined, signal),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>("POST", ruta, cuerpo),
+  subir: <T>(ruta: string, archivo: File) => solicitar<T>("POST", ruta, archivo),
 };

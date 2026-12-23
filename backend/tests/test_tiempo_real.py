@@ -4,6 +4,7 @@ import json
 from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
@@ -14,6 +15,7 @@ pytest.importorskip("psycopg")
 pytest.importorskip("sqlalchemy")
 
 import httpx  # noqa: E402
+from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
@@ -26,7 +28,7 @@ from app.canales.meta import webhook  # noqa: E402
 from app.canales.meta.eventos import EcoApp, EstadoEntrega, Lectura  # noqa: E402
 from app.canales.meta.firma import firma_esperada  # noqa: E402
 from app.main import app  # noqa: E402
-from app.modulos.bandeja import envio  # noqa: E402
+from app.modulos.bandeja import acciones, envio  # noqa: E402
 from app.modulos.bandeja.asignacion import asignar_conversacion  # noqa: E402
 from app.modulos.bandeja.avisos import notificar_entrada  # noqa: E402
 from app.modulos.bandeja.recepcion import procesar  # noqa: E402
@@ -174,6 +176,130 @@ def esperar_aviso(hilos, socket, tipo):
 def test_bandeja_requiere_sesion():
     with TestClient(app) as cliente:
         assert cliente.get("/bandeja/conversaciones").status_code == 401
+
+
+@pytest.mark.parametrize("rol", ["operador", "administradora"])
+def test_t33_dos_tomas_simultaneas_tienen_un_solo_ganador(bandeja_confirmada, rol):
+    motor, primero, cid, _, _, segundo = bandeja_confirmada
+    ruta = f"/bandeja/conversaciones/{cid}"
+    with Session(motor) as sesion, sesion.begin():
+        sesion.execute(text("UPDATE conversacion SET estado = 'en_cola', operador_id = NULL WHERE id = :c"), {"c": cid})
+        sesion.execute(
+            text("UPDATE usuario SET rol = :rol WHERE id IN (:a, :b)"), {"rol": rol, "a": primero, "b": segundo}
+        )
+
+    punto_de_partida = Barrier(2, timeout=5)
+
+    def tomar(cliente, revision):
+        punto_de_partida.wait()
+        return cliente.post(f"{ruta}/tomar", json={"revision": revision})
+
+    with TestClient(app) as a, TestClient(app) as b, ThreadPoolExecutor(max_workers=2) as hilos:
+        poner_cookie(a, primero)
+        poner_cookie(b, segundo)
+        revision_a = a.get(ruta).json()["acciones"]["revision"]
+        revision_b = b.get(ruta).json()["acciones"]["revision"]
+        assert revision_a == revision_b
+        tareas = [hilos.submit(tomar, cliente, rev) for cliente, rev in ((a, revision_a), (b, revision_b))]
+        respuestas = [tarea.result(timeout=8) for tarea in tareas]
+        assert sorted(r.status_code for r in respuestas) == [204, 409]
+        ganador, perdedor = (a, b) if respuestas[0].status_code == 204 else (b, a)
+        assert [
+            fila["id"] for fila in ganador.get("/bandeja/conversaciones", params={"incluir_cola": True}).json()
+        ] == [cid]
+        assert perdedor.get("/bandeja/conversaciones", params={"incluir_cola": True}).json() == []
+        assert "estado actualizado" in next(r.json()["detail"] for r in respuestas if r.status_code == 409)
+        with Session(motor) as sesion:
+            assert sesion.execute(
+                text("SELECT usuario_id, asignado_por FROM conversacion_asignacion WHERE conversacion_id = :id"),
+                {"id": cid},
+            ).all() == [((primero, primero) if ganador is a else (segundo, segundo))]
+
+
+def test_t33_avisos_de_transferencia_cola_y_cierre_tras_commit(bandeja_confirmada, monkeypatch):
+    _, primero, cid, _, _, segundo = bandeja_confirmada
+    bandeja = "/bandeja/conversaciones"
+    ruta = f"{bandeja}/{cid}"
+    listo = Event()
+    continuar = Event()
+    revertir = True
+    actualizar = acciones._actualizar_bandejas
+
+    def antes_de_confirmar(*args, **kwargs):
+        actualizar(*args, **kwargs)
+        listo.set()
+        assert continuar.wait(6)
+        if revertir:
+            raise HTTPException(409, "Reversión de prueba.")
+
+    monkeypatch.setattr(acciones, "_actualizar_bandejas", antes_de_confirmar)
+    # Los sockets comparten un servidor, con cookies y lecturas independientes.
+    secreto = obtener_config().secreto_sesion.get_secret_value()
+    tokens = [
+        crear_token(uid, "operador", datetime.now(UTC), timedelta(hours=12), secreto) for uid in (primero, segundo)
+    ]
+    a, b = ({"Cookie": f"{COOKIE}={token}"} for token in tokens)
+    with TestClient(app) as cliente, ThreadPoolExecutor(max_workers=3) as hilos:
+        with (
+            cliente.websocket_connect("/ws", headers={**ORIGEN, **a}) as anterior,
+            cliente.websocket_connect("/ws", headers={**ORIGEN, **b}) as nuevo,
+        ):
+            aviso_anterior = hilos.submit(anterior.receive_json)
+            aviso_nuevo = hilos.submit(nuevo.receive_json)
+            rev = cliente.get(ruta, headers=a).json()["acciones"]["revision"]
+            datos = {"revision": rev, "destino_id": segundo, "motivo": "Prueba ficticia por socket"}
+            solicitud = hilos.submit(cliente.post, f"{ruta}/transferir", headers=a, json=datos)
+            try:
+                assert listo.wait(4)
+                with pytest.raises(TimeoutError):
+                    aviso_anterior.result(timeout=0.2)
+                with pytest.raises(TimeoutError):
+                    aviso_nuevo.result(timeout=0.2)
+                assert [fila["id"] for fila in cliente.get(bandeja, headers=a).json()] == [cid]
+                assert cliente.get(bandeja, headers=b).json() == []
+            finally:
+                continuar.set()
+            assert solicitud.result(timeout=5).status_code == 409
+            with pytest.raises(TimeoutError):
+                aviso_anterior.result(timeout=0.2)
+            with pytest.raises(TimeoutError):
+                aviso_nuevo.result(timeout=0.2)
+            assert cliente.get(ruta, headers=a).json()["mensajes"] == []
+            revertir = False
+            assert cliente.post(f"{ruta}/transferir", headers=a, json=datos).status_code == 204
+            assert aviso_anterior.result(timeout=4) == {"tipo": "reasignacion"}
+            assert aviso_nuevo.result(timeout=4) == {"tipo": "asignacion"}
+            assert cliente.get(bandeja, headers=a).json() == []
+            assert [fila["id"] for fila in cliente.get(bandeja, headers=b).json()] == [cid]
+            assert cliente.get(ruta, headers=b).json()["mensajes"][0]["texto"] == datos["motivo"]
+
+            rev = cliente.get(ruta, headers=b).json()["acciones"]["revision"]
+            assert (
+                cliente.post(f"{ruta}/transferir", headers=b, json={"revision": rev, "destino_id": None}).status_code
+                == 204
+            )
+            esperar_aviso(hilos, anterior, "bandeja_actualizada")
+            esperar_aviso(hilos, nuevo, "reasignacion")
+            esperar_aviso(hilos, nuevo, "bandeja_actualizada")
+            assert [fila["id"] for fila in cliente.get(bandeja, headers=a, params={"incluir_cola": True}).json()] == [
+                cid
+            ]
+            assert cliente.get(bandeja, headers=b).json() == []
+
+            rev = cliente.get(ruta, headers=a).json()["acciones"]["revision"]
+            assert cliente.post(f"{ruta}/tomar", headers=a, json={"revision": rev}).status_code == 204
+            esperar_aviso(hilos, anterior, "asignacion")
+            esperar_aviso(hilos, anterior, "bandeja_actualizada")
+            esperar_aviso(hilos, nuevo, "bandeja_actualizada")
+            assert cliente.get(bandeja, headers=b, params={"incluir_cola": True}).json() == []
+
+            rev = cliente.get(ruta, headers=a).json()["acciones"]["revision"]
+            assert (
+                cliente.post(f"{ruta}/cerrar", headers=a, json={"revision": rev, "motivo": "duplicada"}).status_code
+                == 204
+            )
+            esperar_aviso(hilos, anterior, "cierre")
+            assert cliente.get(bandeja, headers=a).json() == []
 
 
 def test_asignacion_reasignacion_y_cierre_actualizan_solo_las_bandejas_implicadas(bandeja_confirmada):

@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.modulos.bandeja.asignacion import bloquear_reparto, repartir_cola
+from app.modulos.bandeja.asignacion import bloquear_reparto, finalizar_asignaciones, repartir_cola
 from app.modulos.bandeja.avisos import Aviso, notificar
 from app.modulos.bandeja.horario import vencimiento_en_horario
 from app.nucleo.bd import obtener_motor
@@ -48,15 +48,7 @@ def cerrar_por_inactividad(sesion: Session, *, ahora: datetime | None = None) ->
     if not cerradas:
         return 0
 
-    sesion.execute(
-        text(
-            """
-            UPDATE conversacion_asignacion SET fin = :ahora, motivo_fin = 'cierre'
-            WHERE conversacion_id = ANY(:ids) AND fin IS NULL
-            """
-        ),
-        {"ids": [c.id for c in cerradas], "ahora": ahora},
-    )
+    finalizar_asignaciones(sesion, [c.id for c in cerradas], "cierre", ahora)
     leads = sorted({c.lead_id for c in cerradas if c.lead_id is not None})
     if leads:
         sesion.execute(
@@ -134,15 +126,7 @@ def _devolver_vencidas(sesion: Session, ahora: datetime) -> int:
         {"ahora": ahora},
     ).all()
     if vencidas:
-        sesion.execute(
-            text(
-                """
-                UPDATE conversacion_asignacion SET fin = :ahora, motivo_fin = 'reasignacion_tiempo'
-                WHERE conversacion_id = ANY(:ids) AND fin IS NULL
-                """
-            ),
-            {"ahora": ahora, "ids": [v.id for v in vencidas]},
-        )
+        finalizar_asignaciones(sesion, [v.id for v in vencidas], "reasignacion_tiempo", ahora)
     for operador in sorted({v.operador_id for v in vencidas}):
         notificar(sesion, operador, Aviso.REASIGNACION)
     return len(vencidas)

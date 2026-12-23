@@ -8,6 +8,15 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.modulos.bandeja.permisos import (
+    AJENA_VISIBLE,
+    COLA_VISIBLE,
+    DATOS_ACCIONES,
+    PROPIA_ACTIVA,
+    AccionesDisponibles,
+    acceso,
+    acciones_disponibles,
+)
 from app.nucleo.autenticacion import UsuarioActual, requiere_rol
 from app.nucleo.bd import obtener_sesion
 
@@ -18,17 +27,6 @@ Id = Annotated[int, Path(gt=0, le=2**63 - 1)]
 Estado = Literal["asignada", "en_atencion", "esperando_prospecto", "en_cola"]
 _NO_DISPONIBLE = "Esta conversación no está disponible en tu bandeja."
 
-# RN-06. La lectura de la cola sigue el alcance de sedes habilitado para tomar.
-_COLA_VISIBLE = """
-    cv.estado = 'en_cola' AND (
-        :administradora OR coalesce(l.sede_id, ld.sede_id) IS NULL
-        OR EXISTS (SELECT 1 FROM usuario_sede us
-                   WHERE us.usuario_id = :usuario AND us.sede_id = coalesce(l.sede_id, ld.sede_id))
-        OR EXISTS (SELECT 1 FROM parametro
-                   WHERE clave = 'asignacion.desborde_activo' AND valor = 'true'::jsonb)
-    )
-"""
-_PROPIA_ACTIVA = "cv.operador_id = :usuario AND cv.estado IN ('asignada', 'en_atencion', 'esperando_prospecto')"
 # RN-20. Resolver el lead del periodo de captación para la ficha y los filtros.
 _LEAD_VIGENTE = """
     LEFT JOIN LATERAL (
@@ -46,7 +44,9 @@ _MENSAJES = """
             SELECT m.id, m.direccion, m.autor_tipo, autor.nombre AS autor,
                    m.tipo, m.texto, m.estado_entrega, m.creado_en, m.error_detalle
             FROM mensaje m LEFT JOIN usuario autor ON autor.id = m.autor_usuario_id
-            WHERE m.conversacion_id = objetivo.id AND (CAST(:antes AS bigint) IS NULL OR (m.creado_en, m.id) < (
+            WHERE m.conversacion_id = objetivo.id
+              AND (m.direccion <> 'interna' OR :administradora OR cv.operador_id = :usuario)
+              AND (CAST(:antes AS bigint) IS NULL OR (m.creado_en, m.id) < (
                 SELECT cursor.creado_en, cursor.id FROM mensaje cursor
                 WHERE cursor.id = :antes AND cursor.conversacion_id = objetivo.id
             ))
@@ -57,10 +57,6 @@ _MENSAJES = """
 """
 
 
-def _acceso(usuario: UsuarioActual) -> dict:
-    return {"usuario": usuario.id, "administradora": usuario.rol == "administradora"}
-
-
 class FilaBandeja(BaseModel):
     id: int
     contacto: str | None
@@ -69,6 +65,7 @@ class FilaBandeja(BaseModel):
     linea_id: int
     sede: str | None
     estado: Estado
+    propia: bool
     etapa: str | None
     ultimo_texto: str | None
     ultimo_tipo: str | None
@@ -79,14 +76,18 @@ class FilaBandeja(BaseModel):
 
 @router.get("/conversaciones")
 def listar_conversaciones(
-    respuesta: Response, usuario: UsuarioBandeja, sesion: Sesion, incluir_cola: bool = False
+    respuesta: Response,
+    usuario: UsuarioBandeja,
+    sesion: Sesion,
+    incluir_cola: bool = False,
+    incluir_ajenas: bool = False,
 ) -> list[FilaBandeja]:
     respuesta.headers["Cache-Control"] = "no-store"
     filas = sesion.execute(
         text(
             f"""
             SELECT cv.id, ct.nombre AS contacto, ct.telefono_e164 AS telefono, l.nombre AS linea, l.id AS linea_id,
-                   s.nombre AS sede, cv.estado, vigente.etapa,
+                   s.nombre AS sede, cv.estado, vigente.etapa, coalesce(cv.operador_id = :usuario, false) AS propia,
                    left(ultimo.texto, 160) AS ultimo_texto, ultimo.tipo AS ultimo_tipo,
                    CASE WHEN cv.estado <> 'esperando_prospecto'
                         THEN coalesce(cv.ultimo_entrante_en, cv.abierta_en) END AS espera_desde,
@@ -104,7 +105,8 @@ def listar_conversaciones(
                 WHERE m.conversacion_id = cv.id AND m.direccion IN ('entrante', 'saliente')
                 ORDER BY m.creado_en DESC, m.id DESC LIMIT 1
             ) ultimo ON true
-            WHERE ({_PROPIA_ACTIVA}) OR (:incluir_cola AND ({_COLA_VISIBLE}))
+            WHERE ({PROPIA_ACTIVA}) OR (:incluir_cola AND ({COLA_VISIBLE}))
+               OR (:incluir_ajenas AND cv.operador_id IS NOT NULL AND ({AJENA_VISIBLE}))
             ORDER BY cv.estado = 'en_cola', cv.estado = 'esperando_prospecto',
                      CASE WHEN cv.estado = 'en_cola' THEN cv.prioridad END DESC,
                      CASE WHEN cv.estado = 'en_cola' THEN cv.abierta_en
@@ -113,7 +115,7 @@ def listar_conversaciones(
                      coalesce(ultimo.creado_en, cv.abierta_en) DESC, cv.id
             """
         ),
-        {**_acceso(usuario), "incluir_cola": incluir_cola},
+        {**acceso(usuario), "incluir_cola": incluir_cola, "incluir_ajenas": incluir_ajenas},
     ).mappings()
     return [FilaBandeja.model_validate(fila) for fila in filas]
 
@@ -155,6 +157,8 @@ class ChatBandeja(BaseModel):
     linea: str
     operador: str | None
     lectura: bool
+    lectura_motivo: str | None
+    acciones: AccionesDisponibles | None
     ventana_vence_en: datetime | None
     primera_respuesta_vence_en: datetime | None
     mensajes: list[MensajeChat]
@@ -181,7 +185,11 @@ def consultar_chat(
                         THEN tutor.nombre END AS tutor,
                    vigente.etapa, vigente.periodo, carrera.nombre AS carrera, sede.nombre AS sede_lead,
                    linea_chat.nombre AS linea, operador.nombre AS operador,
-                   objetivo.id <> cv.id OR cv.estado = 'en_cola' AS lectura,
+                   CASE WHEN objetivo.id <> cv.id THEN 'Conversación anterior · Solo lectura'
+                        WHEN cv.estado = 'en_cola' THEN 'Conversación en cola · Solo lectura'
+                        WHEN cv.operador_id <> :usuario THEN 'Solo el operador asignado puede responder.'
+                        END AS lectura_motivo,
+                   {DATOS_ACCIONES},
                    CASE WHEN objetivo.id = cv.id AND l.activa AND l.canal = 'whatsapp'
                         THEN cv.ultimo_entrante_en + interval '24 hours' END AS ventana_vence_en,
                    CASE WHEN objetivo.id = cv.id AND cv.primera_respuesta_en IS NULL
@@ -210,11 +218,11 @@ def consultar_chat(
                     WHERE ac.contacto_id = ct.id AND ac.estado = 'cerrada'
                 ) h
             ) anteriores ON true
-            WHERE cv.id = :conversacion AND (({_PROPIA_ACTIVA}) OR ({_COLA_VISIBLE}))
+            WHERE cv.id = :conversacion AND (({PROPIA_ACTIVA}) OR ({COLA_VISIBLE}) OR ({AJENA_VISIBLE}))
             """
             ),
             {
-                **_acceso(usuario),
+                **acceso(usuario),
                 "conversacion": conversacion_id,
                 "cantidad": limite + 1,
                 "anterior": anterior,
@@ -230,5 +238,12 @@ def consultar_chat(
     respuesta.headers["Cache-Control"] = "no-store"
     mensajes = fila["mensajes"]
     return ChatBandeja.model_validate(
-        {**fila, "mensajes": mensajes[-limite:], "hay_anteriores": len(mensajes) > limite, "ficha": fila}
+        {
+            **fila,
+            "lectura": fila["lectura_motivo"] is not None,
+            "acciones": acciones_disponibles(fila, usuario) if anterior is None else None,
+            "mensajes": mensajes[-limite:],
+            "hay_anteriores": len(mensajes) > limite,
+            "ficha": fila,
+        }
     )

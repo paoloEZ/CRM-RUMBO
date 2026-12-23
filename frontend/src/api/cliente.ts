@@ -4,12 +4,14 @@
 export class ErrorApi extends Error {
   readonly estado: number;
   readonly idSolicitud: string | null;
+  readonly codigo: string | null;
 
-  constructor(mensaje: string, estado: number, idSolicitud: string | null = null) {
+  constructor(mensaje: string, estado: number, idSolicitud: string | null = null, codigo: string | null = null) {
     super(mensaje);
     this.name = "ErrorApi";
     this.estado = estado;
     this.idSolicitud = idSolicitud;
+    this.codigo = codigo;
   }
 }
 
@@ -26,13 +28,20 @@ const MENSAJES: Record<number, string> = {
   500: "Ocurrió un error en el servidor.",
 };
 
-function mensajePara(estado: number, cuerpo: unknown): string {
+function errorPara(estado: number, cuerpo: unknown, idSolicitud: string | null): ErrorApi {
   if (cuerpo && typeof cuerpo === "object") {
     const datos = cuerpo as { detail?: unknown; error?: unknown };
-    if (typeof datos.detail === "string") return datos.detail;
-    if (typeof datos.error === "string") return datos.error;
+    if (typeof datos.detail === "string") return new ErrorApi(datos.detail, estado, idSolicitud);
+    if (datos.detail && typeof datos.detail === "object") {
+      const { mensaje, codigo } = datos.detail as { mensaje?: unknown; codigo?: unknown };
+      if (typeof mensaje === "string" && typeof codigo === "string") {
+        return new ErrorApi(mensaje, estado, idSolicitud, codigo);
+      }
+    }
+    if (typeof datos.error === "string") return new ErrorApi(datos.error, estado, idSolicitud);
   }
-  return MENSAJES[estado] ?? (estado >= 500 ? MENSAJES[500] : "No se pudo completar la acción.");
+  const mensaje = MENSAJES[estado] ?? (estado >= 500 ? MENSAJES[500] : "No se pudo completar la acción.");
+  return new ErrorApi(mensaje, estado, idSolicitud);
 }
 
 async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, signal?: AbortSignal): Promise<T> {
@@ -58,7 +67,7 @@ async function solicitar<T>(metodo: string, ruta: string, cuerpo?: unknown, sign
   if (!respuesta.ok) {
     if (respuesta.status === 401) window.dispatchEvent(new Event(EVENTO_SESION_VENCIDA));
     const idSolicitud = respuesta.headers.get("x-request-id");
-    throw new ErrorApi(mensajePara(respuesta.status, datos), respuesta.status, idSolicitud);
+    throw errorPara(respuesta.status, datos, idSolicitud);
   }
   return datos as T;
 }

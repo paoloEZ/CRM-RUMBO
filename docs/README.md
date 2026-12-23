@@ -11,7 +11,7 @@ Documentos de diseño del CRM de la unidad de Marketing y Telemarketing. Se nume
 | 02 | [Anexo: diccionario de datos](02-modelo-de-datos/anexo-diccionario-de-datos.md) | Generado | Las 43 tablas y sus columnas, generado desde la base |
 | 03 | [Diseño de la IA](03-diseno-ia/diseno-ia.md) | Borrador v0.4 | Ficha conversacional, flujo, prompts, búsqueda en el repositorio, validaciones, evaluación |
 | 04 | [Experiencia, pantallas e identidad](04-experiencia/experiencia-y-pantallas.md) | Borrador v0.3 | Principios, mapa de pantallas, bandeja; enlaces al sistema de diseño Rumbo y a los wireframes |
-| 05 | [Backlog de la demo y guion](05-backlog-demo/backlog-y-guion.md) | Propuesta v0.5 | Dos frentes de desarrollo, congelamiento propuesto el 23 y demostración el 26 de diciembre de 2026 ([CSV](05-backlog-demo/backlog-demo.csv)) |
+| 05 | [Backlog de la demo y guion](05-backlog-demo/backlog-y-guion.md) | Propuesta v0.6 | Dos frentes de desarrollo, congelamiento propuesto el 23 y demostración el 26 de diciembre de 2026 ([CSV](05-backlog-demo/backlog-demo.csv) · [Relevo de ingeniería](05-backlog-demo/handover.md)) |
 | 06 | [Datos de origen: análisis de los Excel y reglas de importación](06-datos-de-origen/analisis-y-reglas-de-importacion.md) | Borrador v0.2 | Hallazgos de los 5 Excel reales, mapeo de cada archivo, plantilla maestra y código de referencia para teléfonos |
 | Guía | [Conectar WhatsApp con el número de prueba de Meta](guias/conectar-whatsapp.md) | v1 | Paso a paso de T-07: app en Meta, `.env`, primer mensaje, túnel y webhook |
 | Guía | [Evidencia automatizada de T-12](guias/aceptacion-t12-docker.md) | Ejecutada | Suite aislada de Docker, pruebas de esquema y compilación web |

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { api, ErrorApi } from "../api/cliente";
+import { AccionesConversacion, type PermisosAcciones, type ResultadoAccion } from "./AccionesConversacion";
 import { Compositor } from "./Compositor";
 import { ETAPAS, formatoFecha, minutosRestantes, useReloj } from "./datosBandeja";
 
@@ -29,6 +30,8 @@ interface Detalle {
   linea: string;
   operador: string | null;
   lectura: boolean;
+  lectura_motivo: string | null;
+  acciones: PermisosAcciones | null;
   ventana_vence_en: string | null;
   primera_respuesta_vence_en: string | null;
   mensajes: Mensaje[];
@@ -71,26 +74,34 @@ const MOTIVOS: Record<string, string> = {
   duplicada: "Duplicada",
 };
 
-export function ChatConversacion({ id, revision, actualizar }: { id: number; revision: number; actualizar: () => void }) {
+interface ChatProps {
+  id: number;
+  revision: number;
+  actualizar: () => void;
+  alResultado: (resultado: ResultadoAccion) => void;
+}
+
+export function ChatConversacion({ id, revision, actualizar, alResultado }: ChatProps) {
   const [anterior, setAnterior] = useState<number | null>(null);
   const [fichaVisible, setFichaVisible] = useState(true);
   return (
     <VistaChat key={anterior ?? "actual"} id={id} anterior={anterior} revision={revision} actualizar={actualizar}
-      fichaVisible={fichaVisible} alternarFicha={() => setFichaVisible((visible) => !visible)} abrirHistorial={setAnterior} />
+      alResultado={alResultado} fichaVisible={fichaVisible} mostrarFicha={() => setFichaVisible(true)}
+      alternarFicha={() => setFichaVisible((visible) => !visible)} abrirHistorial={setAnterior} />
   );
 }
 
-interface VistaProps {
-  id: number;
+interface VistaProps extends ChatProps {
   anterior: number | null;
-  revision: number;
-  actualizar: () => void;
   fichaVisible: boolean;
+  mostrarFicha: () => void;
   alternarFicha: () => void;
   abrirHistorial: (id: number | null) => void;
 }
 
-function VistaChat({ id, anterior, revision, actualizar, fichaVisible, alternarFicha, abrirHistorial }: VistaProps) {
+function VistaChat({
+  id, anterior, revision, actualizar, alResultado, fichaVisible, mostrarFicha, alternarFicha, abrirHistorial,
+}: VistaProps) {
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paginas, setPaginas] = useState<{ mensajes: Mensaje[]; hayAnteriores: boolean } | null>(null);
@@ -194,6 +205,10 @@ function VistaChat({ id, anterior, revision, actualizar, fichaVisible, alternarF
           {detalle && <button type="button" className="boton boton--fantasma" aria-expanded={fichaVisible}
             aria-controls="ficha-contacto" onClick={alternarFicha}>{fichaVisible ? "Ocultar ficha" : "Mostrar ficha"}</button>}
         </header>
+        {detalle?.acciones && (
+          <AccionesConversacion ruta={ruta} permisos={detalle.acciones}
+            alResultado={alResultado} mostrarFicha={mostrarFicha} />
+        )}
         {anterior !== null && <button type="button" className="boton boton--fantasma"
           onClick={() => abrirHistorial(null)}>Volver al chat actual</button>}
         {error && <p role="alert" className="aviso aviso--critico">{error}</p>}
@@ -212,7 +227,9 @@ function VistaChat({ id, anterior, revision, actualizar, fichaVisible, alternarF
             {mensajes.map((mensaje) => (
               <li className={`chat__mensaje chat__mensaje--${mensaje.direccion} chat__mensaje--${mensaje.autor_tipo}`} key={mensaje.id}>
                 <div className="chat__meta texto-pequeno texto-suave">
-                  <strong>{mensaje.direccion === "interna" ? "Nota interna" : mensaje.autor ?? AUTORES[mensaje.autor_tipo]}</strong>
+                  <strong>{mensaje.direccion === "interna"
+                    ? ["Nota interna", mensaje.autor].filter(Boolean).join(" · ")
+                    : mensaje.autor ?? AUTORES[mensaje.autor_tipo]}</strong>
                   <time dateTime={mensaje.creado_en}>{formatoFecha.format(new Date(mensaje.creado_en))}</time>
                 </div>
                 {mensaje.tipo === "imagen" && <p><strong>Imagen</strong></p>}
@@ -223,9 +240,7 @@ function VistaChat({ id, anterior, revision, actualizar, fichaVisible, alternarF
             ))}
           </ol>
         )}
-        {detalle?.lectura && <p className="texto-pequeno texto-suave">
-          {anterior === null ? "Conversación en cola. Puedes leer los mensajes antes de que se asigne." : "Conversación anterior · Solo lectura"}
-        </p>}
+        {detalle?.lectura_motivo && <p className="texto-pequeno texto-suave">{detalle.lectura_motivo}</p>}
         {detalle && !detalle.lectura && (
           <>
             {ventana === null || ventana <= 0

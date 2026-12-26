@@ -46,6 +46,8 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-17 | Avisos privados de mensajes, asignación, reasignación y cierre por WebSocket tras confirmar las transacciones. La bandeja de conversaciones propias se actualiza al recibirlos y al reconectar. PR #24 |
 
 | T-18 | P02 con pestañas, filtros, chat, ficha de solo lectura y compositor. Integrada por el PR #28. [Validación en Docker](docs/guias/aceptacion-t18-docker.md) |
+| T-20 | Ficha editable, historial de etapas y cierre con el lead vigente de P02. Integrada por el PR #31. [Contrato para T-11](docs/guias/aceptacion-t20-docker.md#contrato-para-el-cruce-de-inscritos) |
+| T-33 | Tomar, transferir y cerrar desde P02 con historial y avisos confirmados. Integrada por el PR #30. [Validación en Docker](docs/guias/aceptacion-t33-docker.md) |
 | T-34 | Resolución de catálogos y confirmación de alias. Integrada por el PR #25. [Validación en Docker](docs/guias/aceptacion-t34-docker.md) |
 | T-10 | P09 con vista previa, confirmación y descarga de errores al importar contactos. Integrada por el PR #26. [Validación en Docker](docs/guias/aceptacion-t10-vista-previa.md) |
 

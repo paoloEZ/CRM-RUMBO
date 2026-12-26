@@ -18,6 +18,7 @@ import ipaddress
 import json
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
@@ -35,6 +36,7 @@ router = APIRouter(prefix="/auth", tags=["sesión"])
 COOKIE = "rumbo_sesion"
 MENSAJE_FALLO = "Correo o contraseña incorrectos."
 limitador = LimitadorIntentos()
+Sesion = Annotated[Session, Depends(obtener_sesion)]
 
 
 class Credenciales(BaseModel):
@@ -106,7 +108,7 @@ def ingresar(
     datos: Credenciales,
     solicitud: Request,
     respuesta: Response,
-    sesion: Session = Depends(obtener_sesion),
+    sesion: Sesion,
 ) -> dict[str, object]:
     email = datos.email.strip().lower()
     ahora = _ahora()
@@ -115,7 +117,9 @@ def ingresar(
     if limitador.bloqueado(email, ahora):
         _auditar(sesion, "sesion.bloqueada", None, {"email": email}, ip)
         sesion.commit()
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.")
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Demasiados intentos. Espera 15 minutos e inténtalo de nuevo."
+        )
 
     fila = (
         sesion.execute(
@@ -155,9 +159,18 @@ def ingresar(
 def usuario_actual(
     solicitud: Request,
     respuesta: Response,
-    sesion: Session = Depends(obtener_sesion),
+    sesion: Sesion,
 ) -> UsuarioActual:
     """Dependencia: el usuario de la sesión, o 401."""
+    return _usuario_autenticado(solicitud, sesion, respuesta)
+
+
+def usuario_sin_renovar(solicitud: Request, sesion: Sesion) -> UsuarioActual:
+    """Valida una señal de sesión sin extender la vigencia de la cookie."""
+    return _usuario_autenticado(solicitud, sesion)
+
+
+def _usuario_autenticado(solicitud: Request, sesion: Session, respuesta: Response | None = None) -> UsuarioActual:
     ahora = _ahora()
     datos = leer_token(solicitud.cookies.get(COOKIE), obtener_config().secreto_sesion.get_secret_value(), ahora)
     if datos is None:
@@ -173,7 +186,7 @@ def usuario_actual(
     if fila is None or not fila["activo"]:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Inicia sesión para continuar.")
     # Renovación: si ya pasó la mitad de la sesión, se emite una nueva.
-    if datos.vence - ahora < _duracion() / 2:
+    if respuesta is not None and datos.vence - ahora < _duracion() / 2:
         _poner_cookie(respuesta, fila["id"], fila["rol"], ahora)
     return UsuarioActual(id=fila["id"], nombre=fila["nombre"], email=fila["email"], rol=fila["rol"])
 
@@ -181,7 +194,7 @@ def usuario_actual(
 def requiere_rol(*roles: str):
     """Dependencia: el usuario de la sesión si tiene uno de los roles; si no, 403."""
 
-    def dependencia(usuario: UsuarioActual = Depends(usuario_actual)) -> UsuarioActual:
+    def dependencia(usuario: Annotated[UsuarioActual, Depends(usuario_actual)]) -> UsuarioActual:
         if usuario.rol not in roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "No tienes permiso para esta acción.")
         return usuario
@@ -190,12 +203,12 @@ def requiere_rol(*roles: str):
 
 
 @router.get("/yo", summary="Usuario de la sesión actual")
-def yo(usuario: UsuarioActual = Depends(usuario_actual)) -> dict[str, object]:
+def yo(usuario: Annotated[UsuarioActual, Depends(usuario_actual)]) -> dict[str, object]:
     return {"usuario": usuario.como_dict()}
 
 
 @router.post("/salir", status_code=status.HTTP_204_NO_CONTENT, summary="Cerrar sesión")
-def salir(solicitud: Request, sesion: Session = Depends(obtener_sesion)) -> Response:
+def salir(solicitud: Request, sesion: Sesion) -> Response:
     datos = leer_token(solicitud.cookies.get(COOKIE), obtener_config().secreto_sesion.get_secret_value(), _ahora())
     if datos is not None:
         _auditar(sesion, "sesion.salida", datos.usuario_id, {}, _ip(solicitud))

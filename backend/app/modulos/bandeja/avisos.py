@@ -61,3 +61,18 @@ def notificar_visibilidad(sesion: Session, sede_id: int | None, *, cola: bool, v
         ),
         {"tipo": Aviso.BANDEJA.value, "sede": sede_id, "cola": cola, "vencida": vencida},
     )
+
+
+def notificar_cambios_cola(sesion: Session, ids: list[int]) -> None:
+    sedes = sesion.scalars(
+        text(
+            """
+            SELECT DISTINCT coalesce(l.sede_id, ld.sede_id) FROM conversacion c
+            JOIN linea l ON l.id = c.linea_id LEFT JOIN lead ld ON ld.id = c.lead_id
+            WHERE c.id = ANY(:ids)
+            """
+        ),
+        {"ids": ids},
+    )
+    for sede in sedes.all():
+        notificar_visibilidad(sesion, sede, cola=True)

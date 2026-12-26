@@ -28,14 +28,22 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Literal
 
 from sqlalchemy import text
+from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
-from app.modulos.bandeja.asignacion import asignar_conversacion, bloquear_reparto
-from app.modulos.bandeja.avisos import Aviso, notificar_conversacion, notificar_entrada
+from app.modulos.bandeja.asignacion import asignar_conversacion, bloquear_reparto, devolver_por_desconexion
+from app.modulos.bandeja.avisos import (
+    Aviso,
+    notificar,
+    notificar_cambios_cola,
+    notificar_conversacion,
+    notificar_entrada,
+)
 from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
 from app.modulos.leads.etapas import vincular_y_reactivar
@@ -161,14 +169,14 @@ def _ya_guardado(sesion: Session, externo_id: str) -> bool:
     )
 
 
-def _conversacion_abierta(sesion: Session, contacto_id: int, linea_id: int) -> int | None:
+def _conversacion_abierta(sesion: Session, contacto_id: int, linea_id: int) -> Row | None:
     return sesion.execute(
         text(
-            "SELECT id FROM conversacion WHERE contacto_id = :contacto AND linea_id = :linea "
+            "SELECT id, estado FROM conversacion WHERE contacto_id = :contacto AND linea_id = :linea "
             "AND estado <> 'cerrada' FOR UPDATE"
         ),
         {"contacto": contacto_id, "linea": linea_id},
-    ).scalar_one_or_none()
+    ).one_or_none()
 
 
 def _insertar_mensaje(
@@ -207,9 +215,8 @@ def guardar_entrante(sesion: Session, m: Entrante) -> Guardado:
         return Guardado("duplicado")
 
     contacto_id = _contacto_para(sesion, m, telefono)
-    conversacion_id = _conversacion_abierta(sesion, contacto_id, linea_id)
-    nueva = conversacion_id is None
-    if nueva:
+    conversacion = _conversacion_abierta(sesion, contacto_id, linea_id)
+    if conversacion is None:
         conversacion_id = sesion.execute(
             text(
                 "INSERT INTO conversacion (contacto_id, linea_id, abierta_en, referral_anuncio_id, "
@@ -224,26 +231,42 @@ def guardar_entrante(sesion: Session, m: Entrante) -> Guardado:
                 "fuera_de_horario": not en_horario(sesion, m.momento),
             },
         ).scalar_one()
+    else:
+        conversacion_id = conversacion.id
+        if conversacion.estado == "esperando_prospecto":
+            # La desconexión explícita no bloquea las conversaciones que siguen en espera.
+            bloquear_reparto(sesion)
 
     mensaje_id = _insertar_mensaje(sesion, conversacion_id, m, "entrante", "prospecto", "recibido")
     # RN-13: si esperaba al prospecto y este mensaje es posterior a la última respuesta, le deben respuesta
-    sesion.execute(
+    estado, operador = sesion.execute(
         text(
             "UPDATE conversacion SET "
             "estado = CASE WHEN estado = 'esperando_prospecto' "
             "  AND CAST(:momento AS timestamptz) >= coalesce(ultimo_saliente_en, '-infinity') "
             "  THEN 'en_atencion' ELSE estado END, "
             "ultimo_entrante_en = GREATEST(ultimo_entrante_en, CAST(:momento AS timestamptz)) "
-            "WHERE id = :id"
+            "WHERE id = :id RETURNING estado, operador_id"
         ),
         {"momento": m.momento, "id": conversacion_id},
-    )
-    if nueva:
+    ).one()
+    if conversacion is None:
+        # En una conversación nueva el reparto debe bloquearse antes que el lead.
         bloquear_reparto(sesion)
     vincular_y_reactivar(sesion, conversacion_id, contacto_id, m.momento)
-    if nueva:
+    if conversacion is None:
         asignar_conversacion(sesion, conversacion_id)
-    return Guardado("guardado", conversacion_id, mensaje_id, nueva)
+    elif conversacion.estado == "esperando_prospecto" and estado == "en_atencion":
+        desconectado = sesion.scalar(
+            text("SELECT estado_disponibilidad = 'desconectado' FROM usuario WHERE id = :id"), {"id": operador}
+        )
+        if desconectado:
+            ahora = datetime.now(UTC)
+            devolver_por_desconexion(sesion, [conversacion_id], ahora)
+            asignar_conversacion(sesion, conversacion_id, ahora=ahora, continuidad=False)
+            notificar(sesion, operador, Aviso.REASIGNACION)
+            notificar_cambios_cola(sesion, [conversacion_id])
+    return Guardado("guardado", conversacion_id, mensaje_id, conversacion is None)
 
 
 def guardar_eco(sesion: Session, e: EcoApp) -> Guardado:
@@ -258,8 +281,8 @@ def guardar_eco(sesion: Session, e: EcoApp) -> Guardado:
     contacto_id = _buscar_contacto(sesion, e.persona_id, telefono)
     if contacto_id is None:
         return Guardado("sin_conversacion")
-    conversacion_id = _conversacion_abierta(sesion, contacto_id, linea_id)
-    if conversacion_id is None:
+    conversacion = _conversacion_abierta(sesion, contacto_id, linea_id)
+    if conversacion is None:
         conversacion_id = sesion.execute(
             text(
                 "SELECT id FROM conversacion WHERE contacto_id = :contacto AND linea_id = :linea "
@@ -269,6 +292,8 @@ def guardar_eco(sesion: Session, e: EcoApp) -> Guardado:
         ).scalar_one_or_none()
         if conversacion_id is None:
             return Guardado("sin_conversacion")
+    else:
+        conversacion_id = conversacion.id
 
     mensaje_id = _insertar_mensaje(sesion, conversacion_id, e, "saliente", "app", "enviado")
     # RN-19: cuenta como respuesta humana (detiene la primera respuesta y aplica RN-13).

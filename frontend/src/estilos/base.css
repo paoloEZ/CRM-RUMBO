@@ -221,6 +221,11 @@ a {
   align-items: center;
   gap: var(--space-2);
 }
+.barra__disponibilidad,
+.barra__disponibilidad label {
+  display: grid;
+  gap: var(--space-1);
+}
 .barra__nombre {
   display: grid;
   text-align: right;

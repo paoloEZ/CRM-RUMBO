@@ -7,6 +7,7 @@ from app.nucleo.autenticacion import UsuarioActual
 
 ACTIVA = "cv.estado IN ('en_cola', 'asignada', 'en_atencion', 'esperando_prospecto')"
 PROPIA_ACTIVA = f"cv.operador_id = :usuario AND {ACTIVA}"
+FICHA_EDITABLE = f"({PROPIA_ACTIVA}) OR (:administradora AND {ACTIVA})"
 SEDE_CONVERSACION = "coalesce(l.sede_id, ld.sede_id)"
 ALCANCE_COLA = f"""
     :administradora OR {SEDE_CONVERSACION} IS NULL

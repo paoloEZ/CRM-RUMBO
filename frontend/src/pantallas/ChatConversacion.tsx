@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "../api/cliente";
 import { AccionesConversacion, type PermisosAcciones, type ResultadoAccion } from "./AccionesConversacion";
 import { Compositor } from "./Compositor";
-import { ETAPAS, formatoFecha, minutosRestantes, useReloj } from "./datosBandeja";
+import { FichaContacto, type DatosFicha } from "./FichaContacto";
+import { formatoFecha, minutosRestantes, useReloj } from "./datosBandeja";
 
 interface Mensaje {
   id: number;
@@ -17,14 +18,6 @@ interface Mensaje {
   error_detalle: string | null;
 }
 
-interface Anterior {
-  id: number;
-  linea: string;
-  operador: string | null;
-  abierta_en: string;
-  motivo_cierre: string | null;
-}
-
 interface Detalle {
   contacto: string | null;
   linea: string;
@@ -36,17 +29,7 @@ interface Detalle {
   primera_respuesta_vence_en: string | null;
   mensajes: Mensaje[];
   hay_anteriores: boolean;
-  ficha: {
-    telefono: string | null;
-    email: string | null;
-    tipo_contacto: string;
-    tutor: string | null;
-    periodo: string | null;
-    etapa: string | null;
-    carrera: string | null;
-    sede_lead: string | null;
-    anteriores: Anterior[];
-  };
+  ficha: DatosFicha;
 }
 
 const AUTORES: Record<Mensaje["autor_tipo"], string> = {
@@ -64,14 +47,6 @@ const ENTREGA: Record<Mensaje["estado_entrega"], string> = {
   entregado: "Entregado",
   leido: "Leído",
   fallido: "Fallido",
-};
-
-const MOTIVOS: Record<string, string> = {
-  resuelta: "Resuelta",
-  derivada: "Derivada",
-  sin_respuesta: "Sin respuesta",
-  no_aplica: "No aplica",
-  duplicada: "Duplicada",
 };
 
 interface ChatProps {
@@ -250,46 +225,8 @@ function VistaChat({
           </>
         )}
       </section>
-      {detalle && fichaVisible && <Ficha detalle={detalle} abrirHistorial={abrirHistorial} />}
+      {detalle && fichaVisible && <FichaContacto ficha={detalle.ficha} nombre={detalle.contacto}
+        ruta={ruta} actualizar={actualizar} abrirHistorial={abrirHistorial} />}
     </div>
-  );
-}
-
-function Ficha({ detalle, abrirHistorial }: { detalle: Detalle; abrirHistorial: (id: number) => void }) {
-  const ficha = detalle.ficha;
-  return (
-    <aside id="ficha-contacto" className="ficha tarjeta" aria-labelledby="titulo-ficha">
-      <h2 id="titulo-ficha" className="texto-subtitulo">Ficha del contacto</h2>
-      <dl>
-        <dt>Nombre</dt><dd>{detalle.contacto || "Sin registrar"}</dd>
-        <dt>Teléfono</dt><dd>{ficha.telefono ?? "Sin registrar"}</dd>
-        <dt>Correo</dt><dd>{ficha.email ?? "Sin registrar"}</dd>
-        {ficha.tutor && <><dt>Tutor</dt><dd>{ficha.tutor}</dd></>}
-      </dl>
-      <h3>Lead del periodo</h3>
-      {ficha.periodo ? <>
-        <p className="texto-pequeno texto-suave">{detalle.contacto && ficha.carrera && ficha.sede_lead ? "Ficha mínima completa" : "Ficha mínima incompleta"}</p>
-        <dl>
-          <dt>Periodo</dt><dd>{ficha.periodo}</dd>
-          <dt>Etapa</dt><dd>{ficha.etapa ? ETAPAS[ficha.etapa] : "Sin etapa"}</dd>
-          <dt>Carrera</dt><dd>{ficha.carrera ?? "Sin registrar"}</dd>
-          <dt>Sede</dt><dd>{ficha.sede_lead ?? "Sin registrar"}</dd>
-        </dl>
-      </> : <p className="texto-suave">Sin lead en el periodo vigente.</p>}
-      <h3>Conversaciones anteriores</h3>
-      {ficha.anteriores.length === 0 ? <p className="texto-suave">No hay conversaciones cerradas.</p> : (
-        <ul className="ficha__historial">
-          {ficha.anteriores.map((anterior) => (
-            <li key={anterior.id}>
-              <button type="button" onClick={() => abrirHistorial(anterior.id)}>
-                <strong>{anterior.linea}</strong>
-                <span>{formatoFecha.format(new Date(anterior.abierta_en))} · {anterior.operador ?? "Sin operador"}</span>
-                <span>{anterior.motivo_cierre ? MOTIVOS[anterior.motivo_cierre] : "Sin motivo registrado"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
   );
 }

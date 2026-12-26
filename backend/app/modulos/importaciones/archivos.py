@@ -1,11 +1,12 @@
 """Lectura de CSV y Excel con números de fila y columnas originales (RN-44)."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from csv import Error as ErrorCSV
 from csv import reader
 from dataclasses import dataclass
 from io import BytesIO, StringIO
 from itertools import islice
+from re import fullmatch
 from typing import Literal
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile, ZipFile
@@ -14,6 +15,7 @@ from defusedxml.common import DefusedXmlException
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from app.nucleo.telefonos import Pais, Telefono, normalizar_telefono
 from app.nucleo.texto import normalizar_texto
 
 MAX_ARCHIVO = 5 * 1024**2
@@ -75,8 +77,18 @@ class Archivo:
     hoja: str | None = None
 
 
+type PuntuarEncabezado = Callable[[Fila], tuple[int, int]]
+
+
 def texto(valor: object) -> str:
     return "" if valor is None else str(valor).strip()
+
+
+def telefono_de_celda(valor: object, pais: Pais) -> Telefono:
+    # Una notación científica con un exponente de miles nunca describe un teléfono.
+    if isinstance(valor, str) and fullmatch(r"[\d.,]+[eE]\+?0*[1-9]\d{3,}", valor.strip()):
+        return Telefono(valor, None, "invalido", "Formato de teléfono no reconocido")
+    return normalizar_telefono(valor, pais)
 
 
 def campo_sugerido(valor: object) -> Campo | None:
@@ -88,8 +100,8 @@ def _puntaje(fila: Fila) -> tuple[int, int]:
     return len(set(campos)) + int("telefono" in campos), len(campos)
 
 
-def detectar_encabezado(filas: list[Fila]) -> Fila:
-    return max(filas[:FILAS_BUSQUEDA], key=_puntaje)
+def detectar_encabezado(filas: list[Fila], puntuar: PuntuarEncabezado = _puntaje) -> Fila:
+    return max(filas[:FILAS_BUSQUEDA], key=puntuar)
 
 
 def _filas_csv(contenido: str, separador: str) -> Iterator[Fila]:
@@ -100,7 +112,7 @@ def _filas_csv(contenido: str, separador: str) -> Iterator[Fila]:
         inicio = lector.line_num + 1
 
 
-def _sep_csv(contenido: str) -> str:
+def _sep_csv(contenido: str, puntuar: PuntuarEncabezado) -> str:
     candidatos = []
     for separador in (",", ";", "\t"):
         try:
@@ -108,8 +120,8 @@ def _sep_csv(contenido: str) -> str:
         except ErrorCSV:
             continue
         if muestra:
-            encabezado = detectar_encabezado(muestra)
-            candidatos.append((_puntaje(encabezado), len(encabezado.celdas), separador))
+            encabezado = detectar_encabezado(muestra, puntuar)
+            candidatos.append((puntuar(encabezado), max(len(fila.celdas) for fila in muestra), separador))
     if not candidatos:
         raise ErrorArchivo("No se encontró una tabla CSV válida.")
     return max(candidatos, key=lambda candidato: candidato[:2])[2]
@@ -127,7 +139,7 @@ def _limitar(filas: Iterator[Fila]) -> list[Fila]:
     return resultado
 
 
-def _leer_csv(datos: bytes) -> Archivo:
+def _leer_csv(datos: bytes, puntuar: PuntuarEncabezado) -> Archivo:
     try:
         contenido = datos.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -135,7 +147,7 @@ def _leer_csv(datos: bytes) -> Archivo:
     if "\x00" in contenido:
         raise ErrorArchivo("El archivo CSV debe estar guardado como texto en UTF-8 o Windows-1252.")
     try:
-        return Archivo(_limitar(_filas_csv(contenido, _sep_csv(contenido))), [])
+        return Archivo(_limitar(_filas_csv(contenido, _sep_csv(contenido, puntuar))), [])
     except ErrorCSV as error:
         raise ErrorArchivo("No se pudo leer el CSV. Revisa los separadores y las comillas.") from error
 
@@ -177,10 +189,12 @@ def _leer_xlsx(datos: bytes, hoja: str | None) -> Archivo:
         raise ErrorArchivo("No se pudo leer el archivo Excel (.xlsx).") from error
 
 
-def leer_archivo(datos: bytes, formato: Formato, hoja: str | None = None) -> Archivo:
+def leer_archivo(
+    datos: bytes, formato: Formato, hoja: str | None = None, *, puntuar: PuntuarEncabezado = _puntaje
+) -> Archivo:
     if not datos or len(datos) > MAX_ARCHIVO:
         raise ErrorArchivo("El archivo debe contener datos y pesar como máximo 5 MiB.")
-    archivo = _leer_csv(datos) if formato == "csv" else _leer_xlsx(datos, hoja)
+    archivo = _leer_csv(datos, puntuar) if formato == "csv" else _leer_xlsx(datos, hoja)
     if not archivo.filas:
         raise ErrorArchivo("El archivo no tiene filas con datos.")
     return archivo

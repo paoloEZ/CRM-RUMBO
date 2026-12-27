@@ -128,12 +128,15 @@ def cambiar_etapa(
 
 
 def vincular_y_reactivar(sesion: Session, conversacion_id: int, contacto_id: int, recibido_en: datetime) -> None:
-    """Vincula el lead del periodo del mensaje y reactiva las salidas correspondientes."""
-    periodo = PERIODO_EN_FECHA.format(fecha="CAST(:fecha AS date)")
+    """Vincula el lead de captación y reactiva la etapa del periodo del mensaje."""
+    periodo_mensaje = PERIODO_EN_FECHA.format(fecha="CAST(:fecha AS date)")
+    periodo_vigente = PERIODO_EN_FECHA.format(fecha=FECHA_BOLIVIA)
     lead = sesion.execute(
         text(
             f"""
-            SELECT l.id, l.etapa, l.etapa_cambiada_en FROM lead l JOIN ({periodo}) p ON p.id = l.periodo_id
+            SELECT l.id, l.etapa, l.etapa_cambiada_en, vigente.id IS NOT NULL AS en_periodo_vigente
+            FROM lead l JOIN ({periodo_mensaje}) mensaje ON mensaje.id = l.periodo_id
+            LEFT JOIN ({periodo_vigente}) vigente ON vigente.id = l.periodo_id
             WHERE l.contacto_id = :contacto
             """
         ),
@@ -141,14 +144,16 @@ def vincular_y_reactivar(sesion: Session, conversacion_id: int, contacto_id: int
     ).one_or_none()
     if lead is None:
         return
+    # Un mensaje atrasado puede dar el primer vínculo, pero no reemplazar uno existente.
     sesion.execute(
         text(
             """
             UPDATE conversacion SET lead_id = :lead
-            WHERE id = :id AND lead_id IS NULL
+            WHERE id = :id AND lead_id IS DISTINCT FROM :lead
+              AND (lead_id IS NULL OR :en_periodo_vigente)
             """
         ),
-        {"lead": lead.id, "id": conversacion_id},
+        {"lead": lead.id, "id": conversacion_id, "en_periodo_vigente": lead.en_periodo_vigente},
     )
     if lead.etapa in SALIDAS_REACTIVABLES and recibido_en > lead.etapa_cambiada_en:
         # Otra conversación del mismo contacto puede haber modificado el lead mientras llegaba el mensaje.

@@ -56,6 +56,15 @@ def escenario(sesion, monkeypatch):
         yield cliente, cid, contacto, primero, segundo, admin, sede_id, carrera, periodo
 
 
+@pytest.fixture
+def periodo_historico(sesion):
+    return escalar(
+        sesion,
+        "INSERT INTO periodo (codigo, captacion_desde, captacion_hasta) "
+        "VALUES ('1/2098', current_date - 30, current_date - 2) RETURNING id",
+    )
+
+
 def ficha(cliente, cid):
     respuesta = cliente.get(f"{RUTA}/{cid}")
     assert respuesta.status_code == 200, respuesta.text
@@ -226,15 +235,10 @@ def test_ficha_vincula_el_periodo_vigente_y_cuenta_intencion_una_vez(sesion, esc
     ],
 )
 def test_cierre_directo_valida_el_lead_de_la_ficha(
-    sesion, escenario, historico_completo, vigente_completo, estado_http
+    sesion, escenario, periodo_historico, historico_completo, vigente_completo, estado_http
 ):
     cliente, cid, contacto, _, _, _, sede_id, carrera, periodo = escenario
     sesion.execute(text("UPDATE contacto SET tipo = 'prospecto' WHERE id = :id"), {"id": contacto})
-    periodo_historico = escalar(
-        sesion,
-        "INSERT INTO periodo (codigo, captacion_desde, captacion_hasta) "
-        "VALUES ('1/2098', current_date - 30, current_date - 2) RETURNING id",
-    )
     historico = None
     vigente = None
     if historico_completo is not None:
@@ -273,6 +277,42 @@ def test_cierre_directo_valida_el_lead_de_la_ficha(
         assert sesion.execute(
             text("SELECT periodo_id, sede_id, carrera_id, etapa FROM lead WHERE id = :id"), {"id": historico}
         ).one() == (periodo_historico, sede_id, carrera if historico_completo else None, "nuevo")
+
+
+def test_recepcion_actualiza_el_vinculo_al_periodo_vigente_sin_retroceder(sesion, escenario, periodo_historico):
+    cliente, cid, contacto, _, _, _, sede_id, carrera, periodo = escenario
+    historico = escalar(
+        sesion,
+        "INSERT INTO lead (contacto_id, periodo_id) VALUES (:contacto, :periodo) RETURNING id",
+        contacto=contacto,
+        periodo=periodo_historico,
+    )
+    vigente = escalar(
+        sesion,
+        "INSERT INTO lead (contacto_id, periodo_id, sede_id, carrera_id, etapa) "
+        "VALUES (:contacto, :periodo, :sede, :carrera, 'calificado') RETURNING id",
+        contacto=contacto,
+        periodo=periodo,
+        sede=sede_id,
+        carrera=carrera,
+    )
+    sesion.execute(text("UPDATE contacto SET tipo = 'prospecto' WHERE id = :id"), {"id": contacto})
+    sesion.execute(text("UPDATE conversacion SET lead_id = :lead WHERE id = :id"), {"lead": historico, "id": cid})
+    sesion.execute(
+        text("INSERT INTO contacto_identidad (contacto_id, canal, externo_id) VALUES (:id, 'whatsapp', 'T20-PERIODO')"),
+        {"id": contacto},
+    )
+
+    ahora = datetime.now(UTC)
+    for wamid, momento in [("wamid.T20.vigente", ahora), ("wamid.T20.atrasado", ahora - timedelta(days=4))]:
+        evento = muestras_meta.mensaje(wamid, bsuid="T20-PERIODO", telefono=None, momento=int(momento.timestamp()))
+        evento["entry"][0]["changes"][0]["value"]["metadata"]["phone_number_id"] = LINEA
+        assert procesar(sesion, leer(evento)) == {"entrante_guardado": 1}
+        assert escalar(sesion, "SELECT lead_id FROM conversacion WHERE id = :id", id=cid) == vigente
+
+    assert ficha(cliente, cid)["periodo"] == "2/2098"
+    assert hacer(cliente, cid, "cerrar", motivo="resuelta").status_code == 204
+    assert escalar(sesion, "SELECT etapa FROM lead WHERE id = :id", id=historico) == "nuevo"
 
 
 def test_inscripcion_solo_por_cruce_confirmado_y_es_final(sesion, escenario):

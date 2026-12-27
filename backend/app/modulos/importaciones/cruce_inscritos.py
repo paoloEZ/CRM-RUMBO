@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date
+from re import fullmatch
 from typing import Literal
 
 from app.nucleo.texto import normalizar_texto
@@ -26,8 +27,8 @@ class ContactoCruce:
 @dataclass(frozen=True)
 class CruceInscrito:
     fila: int
-    estado: Literal["automatico", "revision", "sin_coincidencia"]
-    metodo: Metodo | None = None
+    estado: Literal["automatico", "manual", "revision", "sin_coincidencia"]
+    metodo: Metodo | Literal["nombre"] | None = None
     contacto_id: int | None = None
     candidatos: tuple[int, ...] = ()
 
@@ -90,5 +91,11 @@ def clave_reimportacion(inscrito: InscritoLeido, periodo_id: int) -> tuple[int, 
     """Representa las claves de los dos índices únicos de inscritos (RN-42)."""
     if inscrito.ci:
         return periodo_id, "ci", inscrito.ci
-    telefono = inscrito.telefono.e164 if inscrito.telefono.une_contactos else None
+    telefono = telefono_registrable(inscrito)
     return periodo_id, "telefono_nombre", telefono or "", inscrito.nombre_normalizado
+
+
+def telefono_registrable(inscrito: InscritoLeido) -> str | None:
+    """Guarda el número del informe. La condición de cruce automático sigue siendo RN-30."""
+    telefono = inscrito.telefono.e164
+    return telefono if telefono and fullmatch(r"\+[1-9][0-9]{7,14}", telefono) else None

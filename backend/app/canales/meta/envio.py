@@ -1,5 +1,7 @@
 """Cliente de WhatsApp Cloud API para mensajes libres (T-13)."""
 
+import re
+
 import httpx
 
 from app.nucleo.config import Config
@@ -53,3 +55,24 @@ def enviar(config: Config, linea: str, destinatario: dict[str, str], contenido: 
         if isinstance(externo_id, str) and externo_id.startswith("wamid.") and len(externo_id) > len("wamid."):
             return externo_id
     raise ErrorEnvio("Meta aceptó la solicitud sin confirmar el identificador del mensaje.", incierto=True)
+
+
+def cargar_imagen(config: Config, linea: str, imagen: bytes, mime: str) -> str:
+    """Sube el adjunto con las credenciales de la misma línea que lo va a enviar."""
+    assert config.meta_whatsapp_token is not None
+    extension = "png" if mime == "image/png" else "jpg"
+    try:
+        respuesta = httpx.post(
+            f"https://graph.facebook.com/{config.meta_api_version}/{linea}/media",
+            headers={"Authorization": f"Bearer {config.meta_whatsapp_token.get_secret_value()}"},
+            data={"messaging_product": "whatsapp"},
+            files={"file": (f"adjunto.{extension}", imagen, mime)},
+            timeout=httpx.Timeout(20, connect=3),
+        )
+        datos = respuesta.json() if respuesta.is_success else None
+    except (httpx.HTTPError, ValueError):
+        datos = None
+    media_id = datos.get("id") if isinstance(datos, dict) else None
+    if isinstance(media_id, str) and re.fullmatch(r"[0-9]{1,40}", media_id):
+        return media_id
+    raise ErrorEnvio("WhatsApp no pudo cargar la imagen. Puedes volver a intentarlo.")

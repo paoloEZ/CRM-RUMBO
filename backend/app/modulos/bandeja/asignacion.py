@@ -11,12 +11,15 @@ from app.modulos.bandeja.avisos import Aviso, notificar
 from app.modulos.bandeja.horario import en_horario, vencimiento_en_horario
 from app.nucleo.config import obtener_config
 
-_ELEGIBLES = """
+CARGA = """
     carga AS (
         SELECT operador_id, count(*) AS total
         FROM conversacion WHERE estado IN ('asignada', 'en_atencion')
         GROUP BY operador_id
-    ), elegibles AS (
+    )
+"""
+_ELEGIBLES = f"""
+    {CARGA}, elegibles AS (
         SELECT u.id, u.ultima_asignacion_en, coalesce(c.total, 0) AS carga
         FROM usuario u LEFT JOIN carga c ON c.operador_id = u.id
         WHERE u.activo
@@ -106,15 +109,31 @@ def _elegir_operador(sesion: Session, conversacion: Row, ahora: datetime, parame
     ).one_or_none()
 
 
-def _registrar(
-    sesion: Session, conversacion_id: int, operador_id: int, motivo: str, ahora: datetime, minutos: int
+def registrar_asignacion(
+    sesion: Session,
+    conversacion_id: int,
+    operador_id: int,
+    motivo: str,
+    ahora: datetime,
+    minutos: int,
+    *,
+    asignado_por: int | None = None,
+    estado: str = "asignada",
 ) -> None:
-    vence = vencimiento_en_horario(sesion, ahora, minutos)
-    datos = {"id": conversacion_id, "operador": operador_id, "motivo": motivo, "ahora": ahora, "vence": vence}
+    vence = vencimiento_en_horario(sesion, ahora, minutos) if estado == "asignada" else None
+    datos = {
+        "id": conversacion_id,
+        "operador": operador_id,
+        "motivo": motivo,
+        "ahora": ahora,
+        "vence": vence,
+        "asignado_por": asignado_por,
+        "estado": estado,
+    }
     sesion.execute(
         text(
             """
-            UPDATE conversacion SET estado = 'asignada', operador_id = :operador, asignada_en = :ahora,
+            UPDATE conversacion SET estado = :estado, operador_id = :operador, asignada_en = :ahora,
                 operador_excluido_id = NULL,
                 primera_respuesta_vence_en = CASE WHEN primera_respuesta_en IS NULL THEN CAST(:vence AS timestamptz) END
             WHERE id = :id
@@ -125,8 +144,8 @@ def _registrar(
     sesion.execute(
         text(
             """
-            INSERT INTO conversacion_asignacion (conversacion_id, usuario_id, motivo, inicio)
-            VALUES (:id, :operador, :motivo, :ahora)
+            INSERT INTO conversacion_asignacion (conversacion_id, usuario_id, motivo, inicio, asignado_por)
+            VALUES (:id, :operador, :motivo, :ahora, :asignado_por)
             """
         ),
         datos,
@@ -137,6 +156,18 @@ def _registrar(
     )
     aviso = Aviso.REASIGNACION if motivo == "reasignacion_tiempo" else Aviso.ASIGNACION
     notificar(sesion, operador_id, aviso)
+
+
+def finalizar_asignaciones(sesion: Session, ids: list[int], motivo: str, ahora: datetime) -> None:
+    sesion.execute(
+        text(
+            """
+            UPDATE conversacion_asignacion SET fin = :ahora, motivo_fin = :motivo
+            WHERE conversacion_id = ANY(:ids) AND fin IS NULL
+            """
+        ),
+        {"ids": ids, "motivo": motivo, "ahora": ahora},
+    )
 
 
 def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: datetime | None = None) -> int | None:
@@ -166,21 +197,27 @@ def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: dateti
         return None
 
     motivo = "reasignacion_tiempo" if conversacion.operador_excluido_id is not None else operador.motivo
-    _registrar(sesion, conversacion_id, operador.id, motivo, ahora, parametros["asignacion.primera_respuesta_min"])
+    registrar_asignacion(
+        sesion, conversacion_id, operador.id, motivo, ahora, parametros["asignacion.primera_respuesta_min"]
+    )
     return operador.id
 
 
-def asignar_siguiente(sesion: Session, operador_id: int, *, ahora: datetime | None = None) -> int | None:
+def asignar_siguiente(
+    sesion: Session, operador_id: int, *, ahora: datetime | None = None, omitir_conversacion: int | None = None
+) -> int | None:
     """Intenta asignar una conversación de la cola a un operador con cupo (RN-07)."""
     bloquear_reparto(sesion)
     ahora = ahora if ahora is not None else datetime.now(UTC)
     if not en_horario(sesion, ahora):
         return None
 
-    return _asignar_siguiente(sesion, operador_id, ahora, _parametros(sesion))
+    return _asignar_siguiente(sesion, operador_id, ahora, _parametros(sesion), omitir_conversacion)
 
 
-def _asignar_siguiente(sesion: Session, operador_id: int, ahora: datetime, parametros: dict) -> int | None:
+def _asignar_siguiente(
+    sesion: Session, operador_id: int, ahora: datetime, parametros: dict, omitir_conversacion: int | None = None
+) -> int | None:
     siguiente = sesion.execute(
         text(
             f"""
@@ -197,6 +234,7 @@ def _asignar_siguiente(sesion: Session, operador_id: int, ahora: datetime, param
                     ) AS propia
             ) p
             WHERE c.estado = 'en_cola'
+              AND c.id IS DISTINCT FROM CAST(:omitir AS bigint)
               AND c.operador_excluido_id IS DISTINCT FROM :operador
               AND EXISTS (SELECT 1 FROM elegibles WHERE id = :operador)
               AND (
@@ -215,6 +253,7 @@ def _asignar_siguiente(sesion: Session, operador_id: int, ahora: datetime, param
         ),
         {
             "operador": operador_id,
+            "omitir": omitir_conversacion,
             "ahora": ahora,
             "tope": parametros["asignacion.tope_por_operador"],
             "desborde": parametros["asignacion.desborde_activo"],
@@ -223,7 +262,7 @@ def _asignar_siguiente(sesion: Session, operador_id: int, ahora: datetime, param
     if siguiente is None:
         return None
 
-    _registrar(
+    registrar_asignacion(
         sesion, siguiente.id, operador_id, siguiente.motivo, ahora, parametros["asignacion.primera_respuesta_min"]
     )
     return siguiente.id

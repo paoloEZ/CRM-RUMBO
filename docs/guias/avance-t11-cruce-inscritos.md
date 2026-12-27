@@ -1,21 +1,45 @@
-# Avance de T-11 · Lector y cruce exacto
+# Aceptación de T-11 en P09
 
-El lector usa la carga de Excel y CSV de T-10 y admite la planilla de Plataforma con CI opcional, encabezado desplazado y colegio con localidad. Las fechas fuera del periodo o con edad fuera del rango de RN-46 quedan vacías con su valor original y su marca de revisión.
+En **Importaciones → Inscritos**, la administradora carga el informe de Plataforma en Excel o CSV, elige el periodo y puede indicar una sede para el archivo. El lector detecta encabezados desplazados y admite CI opcional, colegio y localidad. Los nombres de catálogos se resuelven por coincidencia exacta o alias. El informe original por fila y las advertencias de fechas dudosas quedan disponibles para auditoría.
 
-El cruce toma contactos vigentes y prueba, en orden, CI, teléfono válido y nombre normalizado con fecha de nacimiento. Un teléfono probable puede estar guardado en un contacto por decisión explícita en T-10. Para un inscrito, una celda clasificada como probable por RN-30 requiere revisión y queda fuera del cruce automático por teléfono. Una coincidencia exacta con varios contactos queda para revisión. El lector conserva los casos sin coincidencia y permite preparar las dos claves de reimportación de RN-42.
+El cruce aplica RN-41 por CI, teléfono válido y nombre normalizado con fecha de nacimiento, en ese orden. Los homónimos y los conflictos de identidad o de vínculo se muestran para revisión. Un teléfono probable puede distinguir dos filas para la reimportación (RN-42). Para vincular automáticamente un contacto por teléfono se exige estado válido. La reimportación actualiza el inscrito existente y conserva su vínculo confirmado.
 
-La aceptación de T-11 requiere T-20 en `main`. Al integrarla, quedará por comprobar la transición del lead a `inscrito`, el vínculo con el registro de Plataforma y la consulta de esos eventos desde T-23. Este avance se valida con el lector y el cruce en memoria.
+El cruce completa campos vacíos del contacto. Cuando hay un lead del mismo periodo, el contrato de T-20 lo pasa a `inscrito`, guarda el vínculo y registra el historial en la misma transacción. El reporte diario atribuye el evento al último operador del lead. P09 avisa si el contacto cruzado carece de un lead del periodo.
 
 ## Probar en Windows y Docker Desktop
 
-Desde el worktree de T-11, prepara un archivo de entorno siguiendo la [guía de Docker aislado](aceptacion-t34-docker.md). Usa el proyecto `rumbo-t11-aceptacion` y puertos libres. El ejemplo usa `DB_PORT=15411` y `BACKEND_PORT=18011`.
+Desde el worktree de T-11, prepara un archivo de entorno siguiendo la [guía de Docker aislado](aceptacion-t34-docker.md). Usa el proyecto `rumbo-t11-aceptacion`. El ejemplo emplea `DB_PORT=15411`, `BACKEND_PORT=18011` y `FRONTEND_PORT=15111`.
 
 ```powershell
 $proyectoT11 = 'rumbo-t11-aceptacion'
 $entornoT11 = Join-Path (Split-Path -Parent (Get-Location).Path) "$proyectoT11.env"
-docker compose --env-file $entornoT11 -p $proyectoT11 up -d --build --wait db backend
-docker compose --env-file $entornoT11 -p $proyectoT11 exec -T backend pytest -ra tests/test_lectura_inscritos.py tests/test_cruce_inscritos.py tests/test_vista_previa_contactos.py
+docker compose --env-file $entornoT11 -p $proyectoT11 up -d --build --wait db backend frontend
 docker compose --env-file $entornoT11 -p $proyectoT11 exec -T backend pytest -ra
+docker compose --env-file $entornoT11 -p $proyectoT11 exec -T frontend npm run build
+docker compose --env-file $entornoT11 -p $proyectoT11 exec -T backend python scripts/crear_usuarios_prueba.py
 ```
 
-Las pruebas generan una planilla ficticia y validan los tres criterios, los homónimos, las fechas dudosas y la compatibilidad con contactos guardados por T-10 en PostgreSQL. Deben pasar sin omisiones por falta de base.
+Para ensayar en P09, agrega un prospecto y un lead ficticios a ese proyecto de prueba.
+
+```powershell
+@'
+INSERT INTO crm.contacto (nombre, telefono_e164, tipo)
+VALUES ('Prueba Ficticia T11', '+59170001291', 'prospecto')
+ON CONFLICT (telefono_e164) DO NOTHING;
+INSERT INTO crm.lead (contacto_id, periodo_id, canal_origen, operador_ultimo_id)
+SELECT c.id, p.id, 'manual', u.id
+FROM crm.contacto c CROSS JOIN crm.periodo p CROSS JOIN crm.usuario u
+WHERE c.telefono_e164 = '+59170001291' AND p.codigo = '1/2027' AND u.email = 'funcionario1@rumbo.test'
+ON CONFLICT (contacto_id, periodo_id) DO NOTHING;
+'@ | docker compose --env-file $entornoT11 -p $proyectoT11 exec -T db psql -U postgres -d crm -v ON_ERROR_STOP=1
+```
+
+Abre [P09 en Docker Desktop](http://127.0.0.1:15111/importaciones) con `administradora1@rumbo.test`. En **Inscritos**, elige el periodo `1/2027` y carga este archivo CSV UTF-8.
+
+```csv
+Nombre completo;Celular;Fecha Inscripción
+Prueba Ficticia T11;70001291;20/12/2026
+Prueba Pendiente T11;24001292;30/11/20026
+```
+
+En una base de prueba recién preparada, el resumen debe mostrar un cruce por teléfono, un lead que pasó a **Inscrito**, una fila sin coincidencia y una fecha dudosa. Al cargar el mismo archivo de nuevo, deben quedar dos inscritos y cero nuevos cambios a la etapa **Inscrito**.

@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modulos.catalogos import ErrorAlias
+from app.modulos.leads.etapas import TransicionInvalida
 from app.nucleo.autenticacion import UsuarioActual, requiere_rol
 from app.nucleo.bd import obtener_sesion
 from app.nucleo.telefonos import Pais
@@ -17,9 +18,11 @@ from app.nucleo.telefonos import Pais
 from .archivos import MAX_ARCHIVO, Campo, ErrorArchivo, Formato, leer_archivo
 from .confirmacion import MAX_CONFIRMACION, Confirmacion, confirmar
 from .errores import exportar_errores
+from .importar_inscritos import importar_inscritos
 from .vista_previa import previsualizar
 
 router = APIRouter(prefix="/importaciones/contactos", tags=["importaciones"])
+router_inscritos = APIRouter(prefix="/importaciones/inscritos", tags=["importaciones"])
 _MAPEO = TypeAdapter(dict[int, Campo])
 Administradora = Annotated[UsuarioActual, Depends(requiere_rol("administradora"))]
 Sesion = Annotated[Session, Depends(obtener_sesion)]
@@ -124,3 +127,47 @@ def descargar_errores(importacion: int, administradora: Administradora, sesion: 
             "Cache-Control": "no-store",
         },
     )
+
+
+@router_inscritos.post("/confirmar")
+def confirmar_inscritos(
+    administradora: Administradora,
+    datos: Annotated[bytes, Depends(_leer_cuerpo)],
+    sesion: Sesion,
+    respuesta: Response,
+    formato: Formato,
+    nombre_archivo: Annotated[str, Query(min_length=1, max_length=255)],
+    periodo_id: Annotated[int, Query(ge=1)],
+    sede_id: Annotated[int | None, Query(ge=1)] = None,
+    pais: Pais = "BO",
+    hoja: Annotated[str | None, Query(max_length=100)] = None,
+    fila_encabezado: Annotated[int | None, Query(ge=1, le=32767)] = None,
+) -> dict:
+    try:
+        archivo = nombre_archivo.replace("\\", "/").rsplit("/", 1)[-1].strip()
+        if not archivo or "\x00" in archivo:
+            raise ErrorArchivo("El nombre del archivo no es válido.")
+        resultado = importar_inscritos(
+            sesion,
+            datos,
+            formato=formato,
+            archivo=archivo,
+            periodo_id=periodo_id,
+            sede_id=sede_id,
+            pais=pais,
+            autor=administradora.id,
+            hoja=hoja,
+            fila_encabezado=fila_encabezado,
+        )
+        sesion.commit()
+        respuesta.headers["Cache-Control"] = "no-store"
+        return resultado
+    except ErrorArchivo as error:
+        sesion.rollback()
+        raise HTTPException(422, str(error)) from error
+    except (TransicionInvalida, IntegrityError) as error:
+        sesion.rollback()
+        raise HTTPException(409, "Cambió un dato del cruce. Vuelve a intentar la importación.") from error
+    except DBAPIError as error:
+        sesion.rollback()
+        raise HTTPException(503, "No se pudo completar el cruce de inscritos. Vuelve a intentarlo.") from error

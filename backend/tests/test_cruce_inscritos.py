@@ -66,9 +66,8 @@ def test_claves_de_reimportacion_separan_periodos_e_identidades():
     assert clave_reimportacion(tres, 1) == clave_reimportacion(cuatro, 1)
     assert clave_reimportacion(tres, 1) != clave_reimportacion(cinco, 1)
     assert clave_reimportacion(tres, 1) != clave_reimportacion(tres, 2)
-    assert (
-        clave_reimportacion(seis, 1) == clave_reimportacion(siete, 1) == (1, "telefono_nombre", "", "prueba ficticia")
-    )
+    assert clave_reimportacion(seis, 1) == (1, "telefono_nombre", "+59124001101", "prueba ficticia")
+    assert clave_reimportacion(siete, 1) == (1, "telefono_nombre", "", "prueba ficticia")
 
 
 def test_cruce_usa_altas_de_t10_y_conserva_el_filtro_de_telefonos_probables(sesion):

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.canales.meta.envio import detalle_error
 from app.canales.meta.eventos import EstadoEntrega
 from app.modulos.bandeja.asignacion import asignar_siguiente
+from app.modulos.bandeja.avisos import Aviso, notificar_conversacion
 
 
 def bloquear_envio_linea(sesion: Session, linea_externa: str) -> None:
@@ -48,10 +49,9 @@ def registrar_respuesta(sesion: Session, conversacion_id: int, momento: datetime
 def guardar_estado(sesion: Session, estado: EstadoEntrega) -> bool:
     """Vincula el estado a una salida de esa línea sin retroceder de entregado o leído."""
     bloquear_envio_linea(sesion, estado.linea_externo_id)
-    return (
-        sesion.execute(
-            text(
-                """
+    conversacion = sesion.execute(
+        text(
+            """
             UPDATE mensaje m SET
                 estado_entrega = CASE
                     WHEN :estado = 'leido' THEN 'leido'
@@ -70,16 +70,18 @@ def guardar_estado(sesion: Session, estado: EstadoEntrega) -> bool:
             FROM conversacion c JOIN linea l ON l.id = c.linea_id
             WHERE m.conversacion_id = c.id AND m.direccion = 'saliente'
                 AND m.externo_id = :externo AND l.canal = 'whatsapp' AND l.externo_id = :linea
-            RETURNING m.id
+            RETURNING m.conversacion_id
             """
-            ),
-            {
-                "estado": estado.estado,
-                "momento": estado.momento,
-                "error": detalle_error(estado.codigo_error),
-                "externo": estado.externo_id,
-                "linea": estado.linea_externo_id,
-            },
-        ).scalar_one_or_none()
-        is not None
-    )
+        ),
+        {
+            "estado": estado.estado,
+            "momento": estado.momento,
+            "error": detalle_error(estado.codigo_error),
+            "externo": estado.externo_id,
+            "linea": estado.linea_externo_id,
+        },
+    ).scalar_one_or_none()
+    if conversacion is None:
+        return False
+    notificar_conversacion(sesion, conversacion, Aviso.CHAT)
+    return True

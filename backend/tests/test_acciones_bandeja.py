@@ -221,12 +221,17 @@ def test_cierre_prospecto_validacion_y_reparto_de_cupo(sesion, escenario):
     poner_cookie(cliente, primero)
     assert hacer(cliente, cid, "cerrar", motivo="sin_respuesta").status_code == 422
     assert hacer(cliente, cid, "cerrar", motivo="resuelta").status_code == 422
+    periodo = escalar(
+        sesion,
+        "INSERT INTO periodo (codigo, captacion_desde, captacion_hasta) "
+        "VALUES ('1/2099', current_date - 1, current_date + 1) RETURNING id",
+    )
     lead = escalar(
         sesion,
-        "INSERT INTO lead (contacto_id, sede_id, periodo_id) "
-        "SELECT :contacto, :sede, min(id) FROM periodo RETURNING id",
+        "INSERT INTO lead (contacto_id, sede_id, periodo_id) VALUES (:contacto, :sede, :periodo) RETURNING id",
         contacto=contacto,
         sede=local,
+        periodo=periodo,
     )
     sesion.execute(text("UPDATE conversacion SET lead_id = :lead WHERE id = :c"), {"lead": lead, "c": cid})
     assert "carrera" in cliente.get(ruta(cid)).json()["acciones"]["resuelta"]

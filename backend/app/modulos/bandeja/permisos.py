@@ -7,6 +7,7 @@ from app.nucleo.autenticacion import UsuarioActual
 
 ACTIVA = "cv.estado IN ('en_cola', 'asignada', 'en_atencion', 'esperando_prospecto')"
 PROPIA_ACTIVA = f"cv.operador_id = :usuario AND {ACTIVA}"
+FICHA_EDITABLE = f"({PROPIA_ACTIVA}) OR (:administradora AND {ACTIVA})"
 SEDE_CONVERSACION = "coalesce(l.sede_id, ld.sede_id)"
 ALCANCE_COLA = f"""
     :administradora OR {SEDE_CONVERSACION} IS NULL
@@ -24,12 +25,12 @@ AJENA_VISIBLE = f"({ACTIVA} AND :administradora) OR ({VENCIDA})"
 DATOS_ACCIONES = f"""
     cv.estado, cv.operador_id, cv.operador_excluido_id, ct.tipo AS tipo_contacto,
     ({ALCANCE_COLA}) AS alcance_cola, coalesce(({VENCIDA}), false) AS vencida,
-    (ld.contacto_id = cv.contacto_id AND ld.sede_id IS NOT NULL AND ld.carrera_id IS NOT NULL) AS lead_completo,
+    (vigente.sede_id IS NOT NULL AND vigente.carrera_id IS NOT NULL) AS lead_completo,
     concat_ws(':', cv.estado, coalesce(cv.operador_id, 0), coalesce((
         SELECT max(h.id) FROM conversacion_asignacion h WHERE h.conversacion_id = cv.id
     ), 0)) AS revision_acciones
 """
-FALTA_FICHA = "Para cerrar como resuelta, registra la sede y la carrera de interés del lead de esta conversación."
+FALTA_FICHA = "Para cerrar como resuelta, registra la sede y la carrera de interés en la ficha del periodo vigente."
 
 
 class AccionesDisponibles(BaseModel):

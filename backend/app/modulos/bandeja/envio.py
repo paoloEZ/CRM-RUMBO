@@ -196,6 +196,16 @@ def enviar_mensaje(
     ).scalar_one()
     if estado == "enviado":
         registrar_respuesta(sesion, conversacion_id, momento)
+        sesion.execute(
+            text(
+                """
+                UPDATE lead ld SET operador_ultimo_id = :usuario
+                FROM conversacion cv WHERE cv.id = :id AND ld.id = cv.lead_id AND ld.etapa <> 'inscrito'
+                  AND ld.operador_ultimo_id IS DISTINCT FROM :usuario
+                """
+            ),
+            {"usuario": usuario.id, "id": conversacion_id},
+        )
     notificar_conversacion(sesion, conversacion_id, Aviso.CHAT)
     sesion.commit()
     return MensajeEnviado(id=id_mensaje, tipo=envio.tipo, texto=envio.texto, estado_entrega=estado, error_detalle=error)

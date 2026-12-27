@@ -34,10 +34,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.canales.meta.eventos import EcoApp, Entrante, EstadoEntrega, Lectura
-from app.modulos.bandeja.asignacion import asignar_conversacion
+from app.modulos.bandeja.asignacion import asignar_conversacion, bloquear_reparto
 from app.modulos.bandeja.avisos import Aviso, notificar_conversacion, notificar_entrada
 from app.modulos.bandeja.horario import en_horario
 from app.modulos.bandeja.mensajes import guardar_estado, registrar_respuesta
+from app.modulos.leads.etapas import vincular_y_reactivar
 from app.nucleo.telefonos import normalizar_telefono
 
 registro = logging.getLogger("rumbo.recepcion")
@@ -237,6 +238,9 @@ def guardar_entrante(sesion: Session, m: Entrante) -> Guardado:
         ),
         {"momento": m.momento, "id": conversacion_id},
     )
+    if nueva:
+        bloquear_reparto(sesion)
+    vincular_y_reactivar(sesion, conversacion_id, contacto_id, m.momento)
     if nueva:
         asignar_conversacion(sesion, conversacion_id)
     return Guardado("guardado", conversacion_id, mensaje_id, nueva)

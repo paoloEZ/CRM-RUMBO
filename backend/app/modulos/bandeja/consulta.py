@@ -1,6 +1,6 @@
 """Lectura de la bandeja, el chat y el historial autorizado de un contacto."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
@@ -12,11 +12,13 @@ from app.modulos.bandeja.permisos import (
     AJENA_VISIBLE,
     COLA_VISIBLE,
     DATOS_ACCIONES,
+    FICHA_EDITABLE,
     PROPIA_ACTIVA,
     AccionesDisponibles,
     acceso,
     acciones_disponibles,
 )
+from app.modulos.leads.etapas import FECHA_BOLIVIA, MANUALES, PERIODO_EN_FECHA
 from app.nucleo.autenticacion import UsuarioActual, requiere_rol
 from app.nucleo.bd import obtener_sesion
 
@@ -27,15 +29,13 @@ Id = Annotated[int, Path(gt=0, le=2**63 - 1)]
 Estado = Literal["asignada", "en_atencion", "esperando_prospecto", "en_cola"]
 _NO_DISPONIBLE = "Esta conversación no está disponible en tu bandeja."
 
-# RN-20. Resolver el lead del periodo de captación para la ficha y los filtros.
-_LEAD_VIGENTE = """
-    LEFT JOIN LATERAL (
-        SELECT lead_actual.*, p.codigo AS periodo
-        FROM lead lead_actual JOIN periodo p ON p.id = lead_actual.periodo_id
-        WHERE lead_actual.contacto_id = ct.id
-          AND (now() AT TIME ZONE 'America/La_Paz')::date BETWEEN p.captacion_desde AND p.captacion_hasta
-        ORDER BY p.captacion_desde DESC, lead_actual.id DESC LIMIT 1
-    ) vigente ON true
+# RN-20 y RN-14. Usar el mismo lead vigente en la bandeja, la ficha y el cierre.
+LEAD_VIGENTE = f"""
+    LEFT JOIN LATERAL ({PERIODO_EN_FECHA.format(fecha=FECHA_BOLIVIA)}) periodo_actual ON true
+    LEFT JOIN lead vigente ON vigente.contacto_id = ct.id AND vigente.periodo_id = periodo_actual.id
+"""
+REVISION_FICHA = """
+    concat_ws(':', ct.xmin::text, periodo_actual.id, vigente.id, vigente.xmin::text)
 """
 _MENSAJES = """
     LEFT JOIN LATERAL (
@@ -99,7 +99,7 @@ def listar_conversaciones(
             JOIN linea l ON l.id = cv.linea_id
             LEFT JOIN lead ld ON ld.id = cv.lead_id
             LEFT JOIN sede s ON s.id = coalesce(l.sede_id, ld.sede_id)
-            {_LEAD_VIGENTE}
+            {LEAD_VIGENTE}
             LEFT JOIN LATERAL (
                 SELECT m.texto, m.tipo, m.creado_en FROM mensaje m
                 WHERE m.conversacion_id = cv.id AND m.direccion IN ('entrante', 'saliente')
@@ -140,6 +140,14 @@ class Anterior(BaseModel):
     motivo_cierre: str | None
 
 
+class CambioEtapa(BaseModel):
+    etapa_anterior: str | None
+    etapa_nueva: str
+    origen: str
+    autor: str | None
+    creado_en: datetime
+
+
 class Ficha(BaseModel):
     telefono: str | None
     email: str | None
@@ -150,6 +158,28 @@ class Ficha(BaseModel):
     carrera: str | None
     sede_lead: str | None
     anteriores: list[Anterior]
+    editable: bool
+    revision: str
+    periodo_captacion: str | None
+    completa: bool
+    edad: int | None
+    fecha_nacimiento: date | None
+    sexo: str | None
+    nivel_academico: str | None
+    departamento_id: int | None
+    departamento: str | None
+    localidad: str | None
+    tutor_parentesco: str | None
+    tutor_telefono: str | None
+    sede_id: int | None
+    carrera_id: int | None
+    carreras_adicionales: list[int]
+    nombres_carreras_adicionales: list[str]
+    intencion_inscripcion_en: datetime | None
+    motivo_perdida: str | None
+    motivo_perdida_detalle: str | None
+    etapas_manuales: list[str]
+    historial_etapas: list[CambioEtapa]
 
 
 class ChatBandeja(BaseModel):
@@ -180,10 +210,27 @@ def consultar_chat(
         sesion.execute(
             text(
                 f"""
-            SELECT ct.nombre AS contacto, ct.telefono_e164 AS telefono, ct.email, ct.tipo AS tipo_contacto,
-                   CASE WHEN coalesce(date_part('year', age(ct.fecha_nacimiento)), ct.edad_declarada) < 18
-                        THEN tutor.nombre END AS tutor,
-                   vigente.etapa, vigente.periodo, carrera.nombre AS carrera, sede.nombre AS sede_lead,
+            SELECT ct.nombre AS contacto, ct.telefono_e164 AS telefono, ct.email,
+                   datos_contacto.edad, ct.fecha_nacimiento, ct.sexo, ct.nivel_academico, ct.localidad,
+                   ct.departamento_id, d.nombre AS departamento,
+                   CASE WHEN datos_contacto.edad < 18 THEN tutor.nombre END AS tutor,
+                   CASE WHEN datos_contacto.edad < 18 THEN ct.tutor_parentesco END AS tutor_parentesco,
+                   CASE WHEN datos_contacto.edad < 18 AND ({FICHA_EDITABLE})
+                        THEN tutor.telefono_e164 END AS tutor_telefono,
+                   vigente.etapa, CASE WHEN vigente.id IS NOT NULL THEN periodo_actual.codigo END AS periodo,
+                   periodo_actual.codigo AS periodo_captacion, carrera.nombre AS carrera, sede.nombre AS sede_lead,
+                   vigente.sede_id, vigente.carrera_id, mp.nombre AS motivo_perdida, vigente.motivo_perdida_detalle,
+                   (SELECT min(li.intencion_inscripcion_en) FROM lead li WHERE li.contacto_id = ct.id)
+                       AS intencion_inscripcion_en,
+                   ARRAY(SELECT i.carrera_id FROM lead_interes i WHERE i.lead_id = vigente.id ORDER BY i.carrera_id)
+                       AS carreras_adicionales,
+                   ARRAY(SELECT ca.nombre FROM lead_interes i JOIN carrera ca ON ca.id = i.carrera_id
+                         WHERE i.lead_id = vigente.id ORDER BY ca.nombre) AS nombres_carreras_adicionales,
+                   coalesce(etapas.filas, '[]'::jsonb) AS historial_etapas,
+                   (({FICHA_EDITABLE}) AND ct.fusionado_en_id IS NULL) AS editable,
+                   {REVISION_FICHA} AS revision,
+                   (nullif(btrim(ct.nombre), '') IS NOT NULL AND ct.sexo IS NOT NULL AND datos_contacto.edad IS NOT NULL
+                    AND vigente.sede_id IS NOT NULL AND vigente.carrera_id IS NOT NULL) AS completa,
                    linea_chat.nombre AS linea, operador.nombre AS operador,
                    CASE WHEN objetivo.id <> cv.id THEN 'Conversación anterior · Solo lectura'
                         WHEN cv.estado = 'en_cola' THEN 'Conversación en cola · Solo lectura'
@@ -205,9 +252,22 @@ def consultar_chat(
             LEFT JOIN lead ld ON ld.id = cv.lead_id
             LEFT JOIN usuario operador ON operador.id = objetivo.operador_id
             LEFT JOIN contacto tutor ON tutor.id = ct.tutor_contacto_id
-            {_LEAD_VIGENTE}
+            LEFT JOIN departamento d ON d.id = ct.departamento_id
+            CROSS JOIN LATERAL (
+                SELECT fn_edad_actual(ct.fecha_nacimiento, ct.edad_declarada, ct.edad_declarada_en) AS edad
+            ) datos_contacto
+            {LEAD_VIGENTE}
             LEFT JOIN carrera ON carrera.id = vigente.carrera_id
             LEFT JOIN sede ON sede.id = vigente.sede_id
+            LEFT JOIN motivo_perdida mp ON mp.id = vigente.motivo_perdida_id
+            LEFT JOIN LATERAL (
+                SELECT jsonb_agg(jsonb_build_object(
+                    'etapa_anterior', h.etapa_anterior, 'etapa_nueva', h.etapa_nueva,
+                    'origen', h.origen, 'autor', u.nombre, 'creado_en', h.creado_en
+                ) ORDER BY h.creado_en DESC, h.id DESC) AS filas
+                FROM lead_etapa_historial h LEFT JOIN usuario u ON u.id = h.usuario_id
+                WHERE h.lead_id = vigente.id
+            ) etapas ON true
             {_MENSAJES}
             LEFT JOIN LATERAL (
                 SELECT jsonb_agg(h ORDER BY h.abierta_en DESC, h.id DESC) AS filas
@@ -244,6 +304,10 @@ def consultar_chat(
             "acciones": acciones_disponibles(fila, usuario) if anterior is None else None,
             "mensajes": mensajes[-limite:],
             "hay_anteriores": len(mensajes) > limite,
-            "ficha": fila,
+            "ficha": {
+                **fila,
+                "editable": bool(fila["editable"] and anterior is None),
+                "etapas_manuales": [etapa for etapa, origenes in MANUALES.items() if fila["etapa"] in origenes],
+            },
         }
     )

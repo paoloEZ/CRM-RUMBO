@@ -582,6 +582,44 @@ a {
   margin: 0;
 }
 
+.ficha__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ficha__edicion,
+.ficha__edicion fieldset,
+.ficha__edicion label:not(.ficha__opcion) {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ficha__edicion fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.ficha__edicion textarea {
+  resize: vertical;
+}
+
+.ficha__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.ficha__intereses {
+  max-height: 11rem;
+  overflow: auto;
+}
+
 .ficha__historial {
   padding: 0;
   margin: 0;

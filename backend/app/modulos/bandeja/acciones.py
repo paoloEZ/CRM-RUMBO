@@ -18,7 +18,7 @@ from app.modulos.bandeja.asignacion import (
     registrar_asignacion,
 )
 from app.modulos.bandeja.avisos import Aviso, notificar, notificar_visibilidad
-from app.modulos.bandeja.consulta import Id, Sesion, UsuarioBandeja
+from app.modulos.bandeja.consulta import LEAD_VIGENTE, Id, Sesion, UsuarioBandeja
 from app.modulos.bandeja.permisos import DATOS_ACCIONES, SEDE_CONVERSACION, acceso, acciones_disponibles
 
 router = APIRouter(prefix="/bandeja/conversaciones", tags=["bandeja"])
@@ -56,10 +56,11 @@ def _conversacion(sesion: Session, conversacion_id: int, usuario: UsuarioBandeja
             sesion.execute(
                 text(
                     f"""
-                SELECT cv.id, {SEDE_CONVERSACION} AS sede_id, {DATOS_ACCIONES}
+                SELECT cv.id, {SEDE_CONVERSACION} AS sede_id, vigente.id AS lead_vigente_id, {DATOS_ACCIONES}
                 FROM conversacion cv JOIN linea l ON l.id = cv.linea_id
                 JOIN contacto ct ON ct.id = cv.contacto_id
                 LEFT JOIN lead ld ON ld.id = cv.lead_id
+                {LEAD_VIGENTE}
                 WHERE cv.id = :id
                 {candado}
                 """
@@ -229,15 +230,17 @@ def cerrar_conversacion(conversacion_id: Id, datos: SolicitudCierre, usuario: Us
     _exigir_permiso(acciones.cerrar)
     if datos.motivo == "resuelta" and acciones.resuelta is not None:
         raise HTTPException(422, acciones.resuelta)
+    lead = fila["lead_vigente_id"] if datos.motivo == "resuelta" and fila["tipo_contacto"] == "prospecto" else None
     sesion.execute(
         text(
             """
             UPDATE conversacion SET estado = 'cerrada', cerrada_en = :ahora, cerrada_por = :usuario,
-                motivo_cierre = :motivo, primera_respuesta_vence_en = NULL, operador_excluido_id = NULL
+                motivo_cierre = :motivo, primera_respuesta_vence_en = NULL, operador_excluido_id = NULL,
+                lead_id = coalesce(:lead, lead_id)
             WHERE id = :id
             """
         ),
-        {"id": conversacion_id, "usuario": usuario.id, "motivo": datos.motivo, "ahora": ahora},
+        {"id": conversacion_id, "usuario": usuario.id, "motivo": datos.motivo, "ahora": ahora, "lead": lead},
     )
     finalizar_asignaciones(sesion, [conversacion_id], "cierre", ahora)
     _actualizar_bandejas(sesion, fila, ahora, Aviso.CIERRE)

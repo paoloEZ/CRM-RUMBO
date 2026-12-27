@@ -27,6 +27,7 @@ docker @rumboT20Compose exec -T backend pytest -ra -W error tests/test_ficha_lea
 docker @rumboT20Compose exec -T backend pytest -ra -W error
 $rumboT20Python = @(
     'app/main.py',
+    'app/modulos/bandeja/acciones.py',
     'app/modulos/bandeja/consulta.py',
     'app/modulos/bandeja/envio.py',
     'app/modulos/bandeja/ficha.py',
@@ -34,6 +35,7 @@ $rumboT20Python = @(
     'app/modulos/bandeja/recepcion.py',
     'app/modulos/leads/__init__.py',
     'app/modulos/leads/etapas.py',
+    'tests/test_acciones_bandeja.py',
     'tests/test_ficha_lead.py'
 )
 docker @rumboT20Compose exec -T backend ruff check @rumboT20Python
@@ -57,13 +59,15 @@ docker @rumboT20Compose exec -T backend python scripts/probar_t18.py preparar
 3. Comprueba la ficha completa, la marca de menor, el tutor, la intención y el avance a **Calificado** en el historial. Vuelve a editar para marcar **Informado**, pasar a seguimiento y luego marcar **Perdido** con un motivo. Verifica autor, origen y fecha de los cambios.
 4. Cierra como **Resuelta** y comprueba que la conversación sale de la bandeja activa. En una conversación que otro usuario puede leer desde cola, la edición corresponde a la administradora o al operador cuando quede asignada a su nombre.
 
-Las pruebas automatizadas simulan un mensaje posterior para verificar que un lead perdido vuelve a seguimiento dentro del mismo periodo. También comprueban el cierre RN-14 cuando el chat estaba ligado a un lead de un periodo anterior.
+Las pruebas automatizadas simulan un mensaje posterior para verificar que un lead perdido vuelve a seguimiento dentro del mismo periodo. Para el cierre RN-14, la ficha y la acción **Resuelta** consultan el mismo lead del periodo vigente. Si tiene sede y carrera, el cierre vincula ese lead a la conversación en la misma transacción. El cierre directo funciona aunque la conversación estuviera vinculada a un periodo anterior o aún no tuviera un lead vinculado. Si falta el lead vigente o su sede o carrera, el cierre se rechaza y se conserva el vínculo previo. Las pruebas verifican además que el lead histórico conserva sus datos.
 
 ## Resultado en el worktree
 
 Pasaron las 228 pruebas del backend con PostgreSQL en Docker Desktop aislado. Alembic quedó en `0002 (head)`. Pasaron Ruff y la comprobación de formato en los archivos Python modificados, la comprobación de tipos, la compilación del frontend y `git diff --check`. Ruff global informó 19 incidencias preexistentes en otros archivos.
 
 En el navegador se verificaron la edición de sede y carrera, el tutor de un menor, la marca de intención, la calificación automática, el cambio a **Perdido** con motivo y el historial con autor. Después de completar la ficha, **Resuelta** retiró la conversación de la bandeja activa.
+
+Tras corregir el cierre directo, pasaron las 232 pruebas del backend en Docker, incluidas las cuatro regresiones que fallaban en el SHA original. Se verificaron de nuevo Alembic en `0002 (head)`, Ruff en los cinco archivos Python de la corrección, los tipos de TypeScript y la compilación del frontend.
 
 ## Contrato para el cruce de inscritos
 

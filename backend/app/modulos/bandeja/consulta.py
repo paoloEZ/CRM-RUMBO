@@ -29,7 +29,7 @@ Id = Annotated[int, Path(gt=0, le=2**63 - 1)]
 Estado = Literal["asignada", "en_atencion", "esperando_prospecto", "en_cola"]
 _NO_DISPONIBLE = "Esta conversación no está disponible en tu bandeja."
 
-# RN-20. Resolver el lead del periodo de captación para la ficha y los filtros.
+# RN-20 y RN-14. Usar el mismo lead vigente en la bandeja, la ficha y el cierre.
 LEAD_VIGENTE = f"""
     LEFT JOIN LATERAL ({PERIODO_EN_FECHA.format(fecha=FECHA_BOLIVIA)}) periodo_actual ON true
     LEFT JOIN lead vigente ON vigente.contacto_id = ct.id AND vigente.periodo_id = periodo_actual.id

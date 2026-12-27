@@ -216,6 +216,65 @@ def test_ficha_vincula_el_periodo_vigente_y_cuenta_intencion_una_vez(sesion, esc
     assert hacer(cliente, cid, "cerrar", motivo="resuelta").status_code == 204
 
 
+@pytest.mark.parametrize(
+    ("historico_completo", "vigente_completo", "estado_http"),
+    [
+        pytest.param(True, False, 422, id="historico-completo-vigente-incompleto"),
+        pytest.param(False, True, 204, id="historico-incompleto-vigente-completo"),
+        pytest.param(True, None, 422, id="historico-completo-sin-lead-vigente"),
+        pytest.param(None, True, 204, id="vigente-completo-sin-lead-vinculado"),
+    ],
+)
+def test_cierre_directo_valida_el_lead_de_la_ficha(
+    sesion, escenario, historico_completo, vigente_completo, estado_http
+):
+    cliente, cid, contacto, _, _, _, sede_id, carrera, periodo = escenario
+    sesion.execute(text("UPDATE contacto SET tipo = 'prospecto' WHERE id = :id"), {"id": contacto})
+    periodo_historico = escalar(
+        sesion,
+        "INSERT INTO periodo (codigo, captacion_desde, captacion_hasta) "
+        "VALUES ('1/2098', current_date - 30, current_date - 2) RETURNING id",
+    )
+    historico = None
+    vigente = None
+    if historico_completo is not None:
+        historico = escalar(
+            sesion,
+            "INSERT INTO lead (contacto_id, periodo_id, sede_id, carrera_id) "
+            "VALUES (:contacto, :periodo, :sede, :carrera) RETURNING id",
+            contacto=contacto,
+            periodo=periodo_historico,
+            sede=sede_id,
+            carrera=carrera if historico_completo else None,
+        )
+        sesion.execute(text("UPDATE conversacion SET lead_id = :lead WHERE id = :id"), {"lead": historico, "id": cid})
+    if vigente_completo is not None:
+        vigente = escalar(
+            sesion,
+            "INSERT INTO lead (contacto_id, periodo_id, sede_id, carrera_id) "
+            "VALUES (:contacto, :periodo, :sede, :carrera) RETURNING id",
+            contacto=contacto,
+            periodo=periodo,
+            sede=sede_id,
+            carrera=carrera if vigente_completo else None,
+        )
+
+    chat = cliente.get(f"{RUTA}/{cid}").json()
+    assert chat["ficha"]["periodo"] == ("2/2098" if vigente is not None else None)
+    assert chat["ficha"]["carrera_id"] == (carrera if vigente_completo else None)
+    respuesta = hacer(cliente, cid, "cerrar", version=chat["acciones"]["revision"], motivo="resuelta")
+    assert respuesta.status_code == estado_http, respuesta.text
+    assert (chat["acciones"]["resuelta"] is None) == (estado_http == 204)
+    cierre = sesion.execute(
+        text("SELECT estado, motivo_cierre, lead_id FROM conversacion WHERE id = :id"), {"id": cid}
+    ).one()
+    assert cierre == (("cerrada", "resuelta", vigente) if estado_http == 204 else ("asignada", None, historico))
+    if historico is not None:
+        assert sesion.execute(
+            text("SELECT periodo_id, sede_id, carrera_id, etapa FROM lead WHERE id = :id"), {"id": historico}
+        ).one() == (periodo_historico, sede_id, carrera if historico_completo else None, "nuevo")
+
+
 def test_inscripcion_solo_por_cruce_confirmado_y_es_final(sesion, escenario):
     cliente, cid, contacto, primero, _, _, _, _, periodo = escenario
     assert guardar(cliente, cid, tipo="prospecto", etapa="inscrito").status_code == 422

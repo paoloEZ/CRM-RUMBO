@@ -4,6 +4,8 @@ En **Importaciones → Inscritos**, la administradora carga el informe de Plataf
 
 El cruce aplica RN-41 por CI, teléfono válido y nombre normalizado con fecha de nacimiento, en ese orden. Los homónimos y los conflictos de identidad o de vínculo se muestran para revisión. Un teléfono probable puede distinguir dos filas para la reimportación (RN-42). Para vincular automáticamente un contacto por teléfono se exige estado válido. La reimportación actualiza el inscrito existente y conserva su vínculo confirmado.
 
+Si una fila nueva trae un CI que contradice el vínculo confirmado, P09 la muestra para revisión y guarda el original en la bitácora de la importación. Se conservan los datos y el vínculo previos del inscrito, el contacto y la etapa del lead.
+
 El cruce completa campos vacíos del contacto. Cuando hay un lead del mismo periodo, el contrato de T-20 lo pasa a `inscrito`, guarda el vínculo y registra el historial en la misma transacción. El reporte diario atribuye el evento al último operador del lead. P09 avisa si el contacto cruzado carece de un lead del periodo.
 
 ## Probar en Windows y Docker Desktop

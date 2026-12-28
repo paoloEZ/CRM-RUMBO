@@ -1,16 +1,25 @@
 """Persistencia de inscritos y aplicación del contrato de etapas de T-20."""
 
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from sqlalchemy import text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
 
-from app.modulos.leads.etapas import cambiar_etapa
+from app.modulos.leads.etapas import TransicionInvalida, cambiar_etapa
 
 from .cruce_inscritos import ContactoCruce, CruceInscrito, clave_reimportacion, telefono_registrable
 from .inscritos import InscritoLeido, normalizar_ci
 from .persistencia import completar_campos_vacios
+
+
+@dataclass(frozen=True)
+class VinculoInscrito:
+    cruce: CruceInscrito
+    lead_id: int | None = None
+    aviso: str | None = None
+    preservar_previo: bool = False
 
 
 def contactos_para_cruce(sesion: Session, inscritos: list[InscritoLeido]) -> list[ContactoCruce]:
@@ -84,36 +93,63 @@ def buscar_inscrito(sesion: Session, inscrito: InscritoLeido, periodo_id: int) -
     return alternativas[0] if len(alternativas) == 1 else None
 
 
+def _ci_de_otro_contacto(sesion: Session, ci: str, contacto_id: int) -> bool:
+    return bool(
+        sesion.scalar(
+            text(
+                """
+            WITH RECURSIVE titular AS (
+                SELECT id, fusionado_en_id FROM crm.contacto WHERE ci = :ci
+                UNION
+                SELECT c.id, c.fusionado_en_id FROM titular JOIN crm.contacto c ON c.id = titular.fusionado_en_id
+            )
+            SELECT EXISTS (SELECT 1 FROM titular WHERE fusionado_en_id IS NULL AND id <> :contacto)
+            """
+            ),
+            {"ci": ci, "contacto": contacto_id},
+        )
+    )
+
+
 def resolver_vinculo(
     sesion: Session,
     inscrito: InscritoLeido,
     propuesta: CruceInscrito,
     previo: RowMapping | None,
     periodo_id: int,
-) -> tuple[CruceInscrito, int | None, str | None]:
-    if previo is not None and previo["contacto_id"] is not None:
+) -> VinculoInscrito:
+    confirmado = previo is not None and previo["contacto_id"] is not None
+    if confirmado:
         propuesta = CruceInscrito(propuesta.fila, previo["estado_cruce"], previo["metodo_cruce"], previo["contacto_id"])
     if propuesta.contacto_id is None:
         causa = "Hay varias coincidencias exactas." if propuesta.estado == "revision" else None
-        return propuesta, None, causa
+        return VinculoInscrito(propuesta, aviso=causa)
 
     contacto = sesion.execute(
         text("SELECT ci, fusionado_en_id FROM crm.contacto WHERE id = :id FOR UPDATE"),
         {"id": propuesta.contacto_id},
     ).one_or_none()
-    confirmado = previo is not None and previo["contacto_id"] is not None
     if contacto is None or contacto.fusionado_en_id is not None:
         if confirmado:
-            return propuesta, None, "El contacto vinculado fue fusionado. Revisa el vínculo."
-        return CruceInscrito(propuesta.fila, "revision", propuesta.metodo), None, "El contacto cambió durante el cruce."
+            return VinculoInscrito(
+                CruceInscrito(propuesta.fila, "revision", propuesta.metodo),
+                aviso="El contacto vinculado fue fusionado. Revisa el vínculo.",
+                preservar_previo=True,
+            )
+        return VinculoInscrito(
+            CruceInscrito(propuesta.fila, "revision", propuesta.metodo), aviso="El contacto cambió durante el cruce."
+        )
 
-    if inscrito.ci and contacto.ci and inscrito.ci != normalizar_ci(contacto.ci):
-        if confirmado:
-            return propuesta, None, "El CI del informe difiere del contacto ya vinculado."
-        return (
+    if inscrito.ci and (
+        (contacto.ci and inscrito.ci != normalizar_ci(contacto.ci))
+        or _ci_de_otro_contacto(sesion, inscrito.ci, propuesta.contacto_id)
+    ):
+        return VinculoInscrito(
             CruceInscrito(propuesta.fila, "revision", propuesta.metodo),
-            None,
-            "El CI difiere del contacto encontrado.",
+            aviso="El CI del informe contradice el vínculo confirmado. Se conserva el vínculo anterior."
+            if confirmado
+            else "El CI difiere del contacto encontrado.",
+            preservar_previo=confirmado,
         )
 
     lead = sesion.execute(
@@ -121,16 +157,15 @@ def resolver_vinculo(
         {"id": propuesta.contacto_id, "periodo": periodo_id},
     ).one_or_none()
     if lead is None:
-        return propuesta, None, "El contacto no tiene un lead en el periodo elegido."
+        return VinculoInscrito(propuesta, aviso="El contacto no tiene un lead en el periodo elegido.")
     if lead.inscrito_id is not None and (previo is None or lead.inscrito_id != previo["id"]):
         if confirmado:
-            return propuesta, None, "El lead del periodo está vinculado a otro inscrito."
-        return (
+            return VinculoInscrito(propuesta, aviso="El lead del periodo está vinculado a otro inscrito.")
+        return VinculoInscrito(
             CruceInscrito(propuesta.fila, "revision", propuesta.metodo),
-            None,
-            "El lead ya está vinculado a otra inscripción.",
+            aviso="El lead ya está vinculado a otra inscripción.",
         )
-    return propuesta, lead.id, None
+    return VinculoInscrito(propuesta, lead_id=lead.id)
 
 
 def guardar_inscrito(
@@ -185,8 +220,8 @@ def aplicar_vinculo(
         return False
     ci = inscrito.ci
     previo = normalizar_ci(contacto["ci"])
-    if ci and previo and ci != previo:
-        return False
+    if ci and ((previo and ci != previo) or _ci_de_otro_contacto(sesion, ci, cruce.contacto_id)):
+        raise TransicionInvalida("El CI cambió después de resolver el vínculo.")
     if (
         ci
         and not previo

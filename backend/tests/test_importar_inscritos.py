@@ -247,3 +247,58 @@ def test_solo_avanza_el_lead_del_periodo_y_un_ci_distinto_requiere_revision(clie
         text("SELECT etapa FROM crm.lead WHERE id = ANY(:ids) ORDER BY id"),
         {"ids": [lead_anterior, lead_actual]},
     ).all() == ["nuevo", "nuevo"]
+
+
+def test_reimportacion_con_ci_de_otra_persona_conserva_vinculo_y_no_confirma_lead(cliente, sesion):
+    periodo = _periodo(sesion)
+    admin = _usuario(sesion, "administradora", "Administradora Ficticia T11")
+    operador = _usuario(sesion, "operador", "Operador Ficticio T11")
+    _sesion(cliente, admin, "administradora")
+    vinculado = _contacto(sesion, "Prueba Ficticia Vinculada", "+59170001261")
+    original = "Nombre;Celular;Localidad\nPrueba Ficticia Vinculada;70001261;Localidad Original"
+    primero = _subir(cliente, periodo, original)
+    assert primero.status_code == 200, primero.text
+    assert primero.json()["automaticos"] == 1 and primero.json()["leads_inscritos"] == 0
+    lead = _lead(sesion, vinculado, periodo, operador)
+    otro = _contacto(sesion, "Prueba Ficticia Titular", ci="FICT-T11-OTRO")
+
+    contradictorio = (
+        "Nombre;Celular;CI;Localidad;Fecha de Nacimiento\n"
+        "Prueba Ficticia Vinculada;70001261;FICT-T11-OTRO;Localidad Nueva;15/12/2001"
+    )
+    r = _subir(cliente, periodo, contradictorio)
+    assert r.status_code == 200, r.text
+    resultado = r.json()
+    assert resultado["revision"] == resultado["sin_cambios"] == 1
+    assert resultado["automaticos"] == resultado["actualizados"] == resultado["leads_inscritos"] == 0
+    assert "contradice el vínculo confirmado" in resultado["detalle"][0]["motivos"][0]
+    assert sesion.execute(text("SELECT contacto_id, ci, localidad, estado_cruce FROM crm.inscrito")).one() == (
+        vinculado,
+        None,
+        "Localidad Original",
+        "automatico",
+    )
+    assert sesion.execute(
+        text("SELECT ci, localidad, fecha_nacimiento FROM crm.contacto WHERE id = :id"),
+        {"id": vinculado},
+    ).one() == (None, "Localidad Original", None)
+    assert sesion.scalar(text("SELECT ci FROM crm.contacto WHERE id = :id"), {"id": otro}) == "FICT-T11-OTRO"
+    assert sesion.execute(
+        text("SELECT etapa, inscrito_id FROM crm.lead WHERE id = :id"),
+        {"id": lead},
+    ).one() == ("nuevo", None)
+    assert sesion.scalar(text("SELECT count(*) FROM crm.lead_etapa_historial WHERE lead_id = :id"), {"id": lead}) == 0
+    assert (
+        sesion.scalar(
+            text(
+                "SELECT coalesce(sum(inscripciones_verificadas), 0) FROM crm.rpt_jornada "
+                "WHERE funcionario = 'Operador Ficticio T11'"
+            )
+        )
+        == 0
+    )
+    fila = sesion.execute(
+        text("SELECT resultado, datos_originales FROM crm.importacion_fila WHERE importacion_id = :id"),
+        {"id": resultado["id"]},
+    ).one()
+    assert fila.resultado == "revision" and "FICT-T11-OTRO" in fila.datos_originales

@@ -242,21 +242,27 @@ def importar_inscritos(
             resultados["duplicado_en_archivo"] += 1
             continue
 
-        cruce, lead, aviso = resolver_vinculo(sesion, inscrito, propuesta, previo, periodo_id)
-        valores = _datos_inscrito(inscrito, previo, cruce, catalogos, sede_id, periodo_id, lote, autor, momento)
-        id_inscrito, resultado = guardar_inscrito(sesion, valores, previo)
+        vinculo = resolver_vinculo(sesion, inscrito, propuesta, previo, periodo_id)
+        cruce = vinculo.cruce
+        contacto_auditado = cruce.contacto_id
+        if vinculo.preservar_previo:
+            id_inscrito, resultado = previo["id"], "sin_cambios"
+            contacto_auditado = previo["contacto_id"]
+        else:
+            valores = _datos_inscrito(inscrito, previo, cruce, catalogos, sede_id, periodo_id, lote, autor, momento)
+            id_inscrito, resultado = guardar_inscrito(sesion, valores, previo)
+            leads_inscritos += aplicar_vinculo(
+                sesion,
+                id_inscrito,
+                inscrito,
+                cruce,
+                valores["unidad_educativa_id"],
+                vinculo.lead_id,
+                autor,
+                momento,
+            )
         procesados.add(id_inscrito)
-        leads_inscritos += aplicar_vinculo(
-            sesion,
-            id_inscrito,
-            inscrito,
-            cruce,
-            valores["unidad_educativa_id"],
-            lead,
-            autor,
-            momento,
-        )
-        motivos = [aviso] if aviso else []
+        motivos = [vinculo.aviso] if vinculo.aviso else []
         fechas = (("inscripción", inscrito.fecha_inscripcion), ("nacimiento", inscrito.fecha_nacimiento))
         advertencias = [f"Fecha de {nombre} dudosa: {fecha.original}" for nombre, fecha in fechas if fecha.dudosa]
         motivos.extend(advertencias)
@@ -278,7 +284,7 @@ def importar_inscritos(
                 inscrito.fila,
                 "revision" if cruce.estado == "revision" else resultado,
                 inscrito.telefono.estado,
-                cruce.contacto_id,
+                contacto_auditado,
                 " · ".join(motivos) or None,
             )
         )

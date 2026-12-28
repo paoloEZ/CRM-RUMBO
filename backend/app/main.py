@@ -86,6 +86,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.include_router(ficha_bandeja.router)
     aplicacion.include_router(tiempo_real.router)
     aplicacion.include_router(api_importaciones.router)
+    aplicacion.include_router(api_importaciones.router_inscritos)
     return aplicacion
 
 

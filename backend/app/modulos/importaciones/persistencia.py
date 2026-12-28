@@ -34,7 +34,7 @@ def _vacio(valor: Any) -> bool:
     return valor is None or isinstance(valor, str) and not valor.strip()
 
 
-def _completar(sesion: Session, tabla: str, actual: Mapping, valores: dict) -> bool:
+def completar_campos_vacios(sesion: Session, tabla: str, actual: Mapping, valores: dict) -> bool:
     cambios = {campo: valor for campo, valor in valores.items() if not _vacio(valor) and _vacio(actual[campo])}
     if not cambios:
         return False
@@ -88,7 +88,7 @@ def _perfil(sesion: Session, contacto_id: int, nombre: str | None) -> bool:
     )
     if len(identidades) != 1:
         return False
-    return _completar(sesion, "crm.contacto_identidad", identidades[0], {"nombre_perfil": nombre})
+    return completar_campos_vacios(sesion, "crm.contacto_identidad", identidades[0], {"nombre_perfil": nombre})
 
 
 def _interes(sesion: Session, contacto_id: int, periodo_id: int, campania_id: int, valores: dict) -> bool:
@@ -119,7 +119,7 @@ def _interes(sesion: Session, contacto_id: int, periodo_id: int, campania_id: in
     )
     if actual["canal_origen"] != "importacion":
         valores = {**valores, "linea_origen_id": None}
-    return _completar(sesion, "crm.lead", actual, valores)
+    return completar_campos_vacios(sesion, "crm.lead", actual, valores)
 
 
 def guardar_contacto(
@@ -133,7 +133,7 @@ def guardar_contacto(
 ) -> tuple[int, str]:
     actual, nuevo = _contacto(sesion, telefono)
     contacto_id = actual["id"]
-    cambios = _completar(
+    cambios = completar_campos_vacios(
         sesion,
         "crm.contacto",
         actual,

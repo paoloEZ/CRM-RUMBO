@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 
 import { api } from "../api/cliente";
 import { ConfirmarImportacion, ResumenImportacion, type DatosImportacion, type ResultadoImportacion } from "./ConfirmarImportacion";
+import { ImportarInscritos } from "./ImportarInscritos";
+import { PAISES } from "./paisesImportacion";
 import "./importaciones.css";
 
 const CAMPOS = {
@@ -27,15 +29,6 @@ const ESTADOS = {
   error_telefono: "Teléfono inválido o vacío",
   sin_mapeo: "Teléfono sin asociar",
 } as const;
-
-const PAISES = {
-  BO: "Bolivia",
-  BR: "Brasil",
-  PE: "Perú",
-  AR: "Argentina",
-  CL: "Chile",
-  PY: "Paraguay",
-};
 
 type Campo = keyof typeof CAMPOS;
 type Estado = keyof typeof ESTADOS;
@@ -153,6 +146,21 @@ function Revisiones({
 }
 
 export function Importaciones() {
+  const [vista, setVista] = useState<"contactos" | "inscritos">("contactos");
+  return (
+    <>
+      <nav className="importaciones__modo" aria-label="Tipo de importación">
+        <button type="button" className="boton" aria-pressed={vista === "contactos"}
+          onClick={() => setVista("contactos")}>Contactos</button>
+        <button type="button" className="boton" aria-pressed={vista === "inscritos"}
+          onClick={() => setVista("inscritos")}>Inscritos</button>
+      </nav>
+      {vista === "contactos" ? <ImportarContactos /> : <ImportarInscritos />}
+    </>
+  );
+}
+
+function ImportarContactos() {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [pais, setPais] = useState("BO");
   const [vista, setVista] = useState<VistaPrevia | null>(null);

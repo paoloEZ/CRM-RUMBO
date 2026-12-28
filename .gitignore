@@ -6,6 +6,10 @@ datos/
 *.csv
 !docs/05-backlog-demo/backlog-demo.csv
 !docs/06-datos-de-origen/plantilla-maestra.xlsx
+# Archivos creados para el ensayo ficticio T-26.
+!backend/tests/fixtures/t26/01-contactos-preuniversitario.xlsx
+!backend/tests/fixtures/t26/02-contactos-colegio.xlsx
+!backend/tests/fixtures/t26/03-inscritos-plataforma.xlsx
 
 # Salidas de consola que se guardan para revisar (pueden traer datos)
 _registros/

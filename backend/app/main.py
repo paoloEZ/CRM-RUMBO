@@ -23,6 +23,7 @@ from app.modulos.bandeja import envio as envio_bandeja
 from app.modulos.bandeja import ficha as ficha_bandeja
 from app.modulos.bandeja import temporizadores, tiempo_real
 from app.modulos.importaciones import api as api_importaciones
+from app.modulos.reportes import api as api_reportes
 from app.nucleo import autenticacion, salud
 from app.nucleo.bd import cerrar_motor
 from app.nucleo.config import Config, obtener_config
@@ -49,6 +50,8 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     async def ciclo_de_vida(servidor: FastAPI) -> AsyncIterator[None]:
         avisos = tiempo_real.AvisosBandeja()
         servidor.state.avisos_bandeja = avisos
+        motor_reportes = api_reportes.crear_motor(config)
+        servidor.state.motor_reportes = motor_reportes
         registro.info("backend iniciado", extra={"datos": {"version": __version__, "entorno": config.entorno}})
         escucha = asyncio.create_task(avisos.escuchar(config.database_url))
         detener = asyncio.Event()
@@ -65,6 +68,8 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await escucha
             cerrar_motor()
+            if motor_reportes is not None:
+                motor_reportes.dispose()
             registro.info("backend detenido")
 
     aplicacion = FastAPI(
@@ -87,6 +92,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.include_router(tiempo_real.router)
     aplicacion.include_router(api_importaciones.router)
     aplicacion.include_router(api_importaciones.router_inscritos)
+    aplicacion.include_router(api_reportes.router)
     return aplicacion
 
 

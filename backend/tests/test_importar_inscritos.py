@@ -3,6 +3,7 @@
 from csv import reader
 from datetime import UTC, datetime, timedelta
 from io import BytesIO, StringIO
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from sqlalchemy import text
 from app.main import aplicacion, app
 from app.modulos.importaciones import persistir_inscritos
 from app.modulos.leads.etapas import TransicionInvalida
+from app.modulos.reportes.jornada import consultar
 from app.nucleo.autenticacion import COOKIE
 from app.nucleo.bd import obtener_sesion
 from app.nucleo.config import obtener_config
@@ -174,6 +176,45 @@ def test_cruza_los_tres_metodos_y_rpt_jornada_recibe_un_evento_por_lead(cliente,
         )
         == 3
     )
+    fecha_bo = sesion.scalar(text("SELECT now()")).astimezone(ZoneInfo("America/La_Paz")).date()
+    informe = consultar(sesion.connection(), fecha_bo, fecha_bo)
+    operador_t11 = next(
+        fila for fila in informe["consolidado"]["por_funcionario"] if fila["funcionario"] == "Operador Ficticio T11"
+    )
+    assert operador_t11["inscripciones_verificadas"] == 3
+
+
+def test_jornada_cuenta_dos_leads_del_mismo_contacto_en_distintos_periodos(cliente, sesion):
+    admin = _usuario(sesion, "administradora", "Administradora Ficticia T23")
+    operador = _usuario(sesion, "operador", "Operador Ficticio T23")
+    _sesion(cliente, admin, "administradora")
+    otro_periodo = sesion.scalar(
+        text(
+            "INSERT INTO crm.periodo (codigo, captacion_desde, captacion_hasta) "
+            "VALUES ('2/2099', '2099-06-01', '2099-09-01') RETURNING id"
+        )
+    )
+    contacto = _contacto(sesion, "Prospecto Ficticio T23", ci="FICT-T23-DOS")
+    archivo = "Nombre;CI\nProspecto Ficticio T23;FICT-T23-DOS"
+    for periodo in (_periodo(sesion), otro_periodo):
+        _lead(sesion, contacto, periodo, operador)
+        primera = _subir(cliente, periodo, archivo)
+        assert primera.status_code == 200, primera.text
+        assert primera.json()["leads_inscritos"] == 1
+        reimportacion = _subir(cliente, periodo, archivo)
+        assert reimportacion.status_code == 200, reimportacion.text
+        assert reimportacion.json()["leads_inscritos"] == 0
+
+    fecha_bo = sesion.scalar(text("SELECT now()")).astimezone(ZoneInfo("America/La_Paz")).date()
+    assert sesion.scalar(
+        text(
+            "SELECT inscripciones_verificadas FROM crm.rpt_jornada "
+            "WHERE fecha = :fecha AND funcionario = 'Operador Ficticio T23' AND sede = 'Otra'"
+        ),
+        {"fecha": fecha_bo},
+    ) == 2
+    informe = consultar(sesion.connection(), fecha_bo, fecha_bo)
+    assert informe["consolidado"]["total"]["inscripciones_verificadas"] == 2
 
 
 def test_reimporta_con_ci_corrige_la_fila_y_protege_el_vinculo_del_lead(cliente, sesion):

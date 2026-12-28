@@ -4,6 +4,7 @@ import { BarraSuperior } from "../componentes/BarraSuperior";
 import { Bandeja } from "../pantallas/Bandeja";
 import { Importaciones } from "../pantallas/Importaciones";
 import { Login } from "../pantallas/Login";
+import { Reportes } from "../pantallas/Reportes";
 import { Cargando, EnConstruccion, NoEncontrada, SinPermiso } from "../pantallas/Simples";
 import { ProveedorRutas, Redirigir, useRutas } from "./rutas";
 import { inicioPorRol, ProveedorSesion, useSesion, type Rol } from "./sesion";
@@ -42,9 +43,7 @@ const RUTAS: { camino: string; roles: Rol[]; pantalla: () => ReactNode }[] = [
   {
     camino: "/reportes",
     roles: ["administradora"],
-    pantalla: () => (
-      <EnConstruccion id="P10" titulo="Reportes" tarea="T-23" descripcion="Informe diario, consolidado, embudo y perfil del prospecto." />
-    ),
+    pantalla: () => <Reportes />,
   },
   {
     camino: "/admin",

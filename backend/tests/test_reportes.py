@@ -122,6 +122,41 @@ def test_valida_rango_y_un_dia_sin_actividad(cliente, sesion):
     assert vacio["diario"] == [] and vacio["consolidado"]["total"]["inscripciones_verificadas"] == 0
 
 
+def test_consolidado_y_excel_distinguen_funcionarios_homonimos(cliente, sesion):
+    _ingresar(cliente, sesion)
+    primero, segundo = sesion.scalars(
+        text(
+            "INSERT INTO crm.usuario (nombre, email, hash_contrasena, rol) "
+            "VALUES ('Funcionario Ficticio', 'homonimo1.t23@rumbo.test', 'ficticio', 'operador'), "
+            "       ('Funcionario Ficticio', 'homonimo2.t23@rumbo.test', 'ficticio', 'operador') RETURNING id"
+        )
+    ).all()
+    sede_id = sesion.scalar(text("SELECT id FROM crm.sede WHERE nombre = 'Cochabamba'"))
+    sesion.execute(
+        text(
+            "INSERT INTO crm.jornada (usuario_id, sede_id, fecha, comentarios_recibidos) VALUES "
+            "(:primero, :sede, DATE '2026-12-09', 2), (:primero, :sede, DATE '2026-12-10', 3), "
+            "(:segundo, :sede, DATE '2026-12-10', 11)"
+        ),
+        {"primero": primero, "segundo": segundo, "sede": sede_id},
+    )
+    respuesta = cliente.get(RUTA, params=RANGO)
+    assert respuesta.status_code == 200, respuesta.text
+    consolidado = respuesta.json()["consolidado"]
+    esperados = {f"Funcionario Ficticio (ID {primero})": 5, f"Funcionario Ficticio (ID {segundo})": 11}
+    assert {fila["funcionario"]: fila["total_recibidos"] for fila in consolidado["por_funcionario"]} == esperados
+    assert consolidado["total"]["total_recibidos"] == consolidado["por_sede"][0]["total_recibidos"] == 16
+
+    descarga = cliente.get(f"{RUTA}/excel", params=RANGO)
+    assert descarga.status_code == 200, descarga.text
+    libro = load_workbook(BytesIO(descarga.content), read_only=True)
+    try:
+        encabezado, *filas = libro["Por funcionario"].values
+        assert {fila[0]: fila[encabezado.index("Total recibidos")] for fila in filas} == esperados
+    finally:
+        libro.close()
+
+
 def test_inscripciones_siguen_la_medianoche_de_bolivia(cliente, sesion):
     usuario = _ingresar(cliente, sesion)
     lead = sesion.scalar(
@@ -182,7 +217,7 @@ def test_rol_lector_consulta_reportes_sin_privilegios_sobre_tablas():
     try:
         with motor.connect() as conexion:
             assert conexion.scalar(text("SELECT current_user")) == "metabase_lector"
-            for vista in ("rpt_jornada", "rpt_seguimiento_programado", "rpt_jornada_pendiente"):
+            for vista in ("rpt_jornada", "rpt_jornada_detalle", "rpt_seguimiento_programado", "rpt_jornada_pendiente"):
                 assert conexion.scalar(text(f"SELECT count(*) FROM crm.{vista}")) >= 0
             assert conexion.scalar(text("SELECT crm.fn_operador_conversacion_en(-1, now())")) is None
             assert conexion.scalar(text("SELECT crm.fn_operador_contacto_en(-1, now())")) is None

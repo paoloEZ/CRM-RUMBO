@@ -1,5 +1,6 @@
 """Lectura y consolidación de la jornada en el formato RN-82."""
 
+from collections import Counter
 from datetime import date
 
 from sqlalchemy import Connection, text
@@ -66,19 +67,27 @@ def consultar(conexion: Connection, desde: date, hasta: date) -> dict:
         dict(fila)
         for fila in conexion.execute(
             text(
-                "SELECT * FROM crm.rpt_jornada WHERE fecha BETWEEN :desde AND :hasta "
-                "ORDER BY fecha, funcionario, sede"
+                "SELECT * FROM crm.rpt_jornada_detalle WHERE fecha BETWEEN :desde AND :hasta "
+                "ORDER BY fecha, funcionario, sede, funcionario_id"
             ),
             parametros,
         ).mappings()
     ]
     totales = dict.fromkeys(METRICAS, 0)
-    por_funcionario: dict[str, dict[str, int]] = {}
+    por_funcionario: dict[int | str, dict] = {}
     por_sede: dict[str, dict[str, int]] = {}
     for fila in filas:
+        funcionario_id = fila.pop("funcionario_id")
+        nombre = fila["funcionario"]
+        clave = funcionario_id if funcionario_id is not None else nombre
         _acumular(totales, fila)
-        _acumular(por_funcionario.setdefault(fila["funcionario"], dict.fromkeys(METRICAS, 0)), fila)
+        _acumular(por_funcionario.setdefault(clave, {"funcionario": nombre, **dict.fromkeys(METRICAS, 0)}), fila)
         _acumular(por_sede.setdefault(fila["sede"], dict.fromkeys(METRICAS, 0)), fila)
+    nombres = Counter(fila["funcionario"] for fila in por_funcionario.values())
+    for clave, fila in por_funcionario.items():
+        nombre = fila["funcionario"]
+        if isinstance(clave, int) and nombres[nombre] > 1:
+            fila["funcionario"] = f"{nombre} (ID {clave})"
 
     programados, cumplidos = conexion.execute(
         text(
@@ -114,9 +123,7 @@ def consultar(conexion: Connection, desde: date, hasta: date) -> dict:
         "diario": filas,
         "consolidado": {
             "total": totales,
-            "por_funcionario": [
-                {"funcionario": nombre, **por_funcionario[nombre]} for nombre in sorted(por_funcionario)
-            ],
+            "por_funcionario": sorted(por_funcionario.values(), key=lambda fila: fila["funcionario"]),
             "por_sede": [{"sede": nombre, **por_sede[nombre]} for nombre in sorted(por_sede)],
         },
         "indicadores": [

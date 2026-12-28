@@ -4,8 +4,8 @@ P10 (`/reportes`) está disponible para la administradora. Un rango inclusivo en
 
 ## Cómo se calculan las cifras
 
-- Inscripciones verificadas. `rpt_jornada` cuenta las personas distintas que el cruce llevó a `inscrito` en cada fila diaria y las atribuye al último operador del lead. La fecha es la de la transición en Bolivia. T-11 prueba que volver a cargar el mismo archivo no vuelve a contarlas.
-- El consolidado suma las filas del diario. Las conversaciones y las personas que aparecen en distintas jornadas pueden contarse en cada una. Los desgloses conservan las etiquetas de las vistas, por lo que agrupan funcionarios con el mismo nombre.
+- Inscripciones verificadas. `rpt_jornada` cuenta los leads distintos que el cruce llevó a `inscrito` en cada fila diaria y los atribuye al último operador del lead. La fecha es la de la transición en Bolivia. Si la misma persona se inscribe en dos períodos, se cuentan ambos leads. Reimportar una inscripción confirmada conserva el conteo.
+- El consolidado suma las filas del diario. Las conversaciones y las personas que aparecen en distintas jornadas pueden contarse en cada una. El rendimiento se agrupa por identificador de funcionario. Cuando coinciden los nombres, el consolidado añade el identificador junto al nombre en pantalla y en Excel.
 - Respuesta = conversaciones respondidas ÷ (respondidas + pendientes). Cumplimiento = seguimientos cumplidos ÷ programados según `rpt_seguimiento_programado`. Conversión = inscripciones verificadas ÷ nuevos interesados del período. Una inscripción puede corresponder a un interesado de un período anterior. El indicador queda vacío cuando el denominador vale cero.
 - Los pendientes corresponden al último día del rango. Se informa el identificador interno de la conversación, el responsable, la sede y las horas transcurridas desde el último mensaje entrante hasta el cierre del día, o hasta el momento de consulta si todavía no cerró. La aplicación de WhatsApp cuenta como respuesta. La IA por sí sola deja el pendiente.
 
@@ -37,6 +37,6 @@ docker compose @opciones exec backend python scripts/crear_usuarios_prueba.py
 
 ## Lectura desde Metabase
 
-Para consultar las mismas fuentes en Metabase, inicia el servicio con `docker compose @opciones up -d metabase`. Configura una base PostgreSQL con servidor `db`, puerto `5432`, base `crm` y usuario `metabase_lector`. Usa la contraseña generada en `.env.t23`. El lector tiene acceso a `crm.rpt_jornada`, `crm.rpt_seguimiento_programado` y `crm.rpt_jornada_pendiente`, además de las vistas de reporte preexistentes. La descarga Excel está disponible desde P10. Para instalaciones fuera de Compose, configura `DATABASE_URL_REPORTES` con la conexión de solo lectura.
+Para consultar las mismas fuentes en Metabase, inicia el servicio con `docker compose @opciones up -d metabase`. Configura una base PostgreSQL con servidor `db`, puerto `5432`, base `crm` y usuario `metabase_lector`. Usa la contraseña generada en `.env.t23`. El lector tiene acceso a `crm.rpt_jornada`, `crm.rpt_seguimiento_programado` y `crm.rpt_jornada_pendiente`, además de las vistas de reporte preexistentes. Para agrupar por funcionario en consultas propias, `crm.rpt_jornada_detalle` incluye `funcionario_id`. La descarga Excel está disponible desde P10. Para instalaciones fuera de Compose, configura `DATABASE_URL_REPORTES` con la conexión de solo lectura.
 
 Cuando termines, detén este proyecto con `docker compose @opciones down` para conservar los datos ficticios del volumen.

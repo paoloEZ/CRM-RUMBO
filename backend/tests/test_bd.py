@@ -20,7 +20,7 @@ def estado():
 
 
 def test_version_del_esquema(estado):
-    assert estado == {"base": "ok", "version_esquema": "0002"}
+    assert estado == {"base": "ok", "version_esquema": "t23_reportes"}
 
 
 def test_sesion_como_crm_app(estado):

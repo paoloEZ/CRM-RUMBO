@@ -3,6 +3,7 @@
 from csv import reader
 from datetime import UTC, datetime, timedelta
 from io import BytesIO, StringIO
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from sqlalchemy import text
 from app.main import aplicacion, app
 from app.modulos.importaciones import persistir_inscritos
 from app.modulos.leads.etapas import TransicionInvalida
+from app.modulos.reportes.jornada import consultar
 from app.nucleo.autenticacion import COOKIE
 from app.nucleo.bd import obtener_sesion
 from app.nucleo.config import obtener_config
@@ -174,6 +176,12 @@ def test_cruza_los_tres_metodos_y_rpt_jornada_recibe_un_evento_por_lead(cliente,
         )
         == 3
     )
+    fecha_bo = sesion.scalar(text("SELECT now()")).astimezone(ZoneInfo("America/La_Paz")).date()
+    informe = consultar(sesion.connection(), fecha_bo, fecha_bo)
+    operador_t11 = next(
+        fila for fila in informe["consolidado"]["por_funcionario"] if fila["funcionario"] == "Operador Ficticio T11"
+    )
+    assert operador_t11["inscripciones_verificadas"] == 3
 
 
 def test_reimporta_con_ci_corrige_la_fila_y_protege_el_vinculo_del_lead(cliente, sesion):

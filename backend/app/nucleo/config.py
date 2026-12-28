@@ -22,6 +22,7 @@ class Config(BaseModel):
 
     entorno: Entorno = "desarrollo"
     database_url: str = Field(min_length=1)
+    database_url_reportes: SecretStr | None = None
     zona_horaria: str = "America/La_Paz"
     secreto_sesion: SecretStr
     log_formato: Literal["json", "texto"] = "json"
@@ -71,6 +72,7 @@ class Config(BaseModel):
 _VARIABLES = {
     "ENTORNO": "entorno",
     "DATABASE_URL": "database_url",
+    "DATABASE_URL_REPORTES": "database_url_reportes",
     "ZONA_HORARIA": "zona_horaria",
     "SECRETO_SESION": "secreto_sesion",
     "LOG_FORMATO": "log_formato",

@@ -91,7 +91,7 @@ def consultar(conexion: Connection, desde: date, hasta: date) -> dict:
         dict(fila)
         for fila in conexion.execute(
             text(
-                "SELECT conversacion_id, funcionario, sede, antiguedad_segundos / 3600.0 AS antiguedad_horas "
+                "SELECT conversacion_id, funcionario, sede, antiguedad_segundos / 3600.0::float8 AS antiguedad_horas "
                 "FROM crm.rpt_jornada_pendiente WHERE fecha = :hasta "
                 "ORDER BY antiguedad_segundos DESC, conversacion_id"
             ),

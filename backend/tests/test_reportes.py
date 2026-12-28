@@ -144,6 +144,37 @@ def test_inscripciones_siguen_la_medianoche_de_bolivia(cliente, sesion):
         assert informe["consolidado"]["total"]["inscripciones_verificadas"] == esperadas
 
 
+def test_antiguedad_de_pendiente_sale_como_numero_en_json_y_excel(cliente, sesion):
+    _ingresar(cliente, sesion)
+    conversacion = sesion.scalar(
+        text(
+            "WITH c AS (INSERT INTO crm.contacto (nombre) VALUES ('Prospecto ficticio T23') RETURNING id), "
+            "l AS (INSERT INTO crm.linea (canal, nombre, externo_id, es_prueba) "
+            "VALUES ('messenger', 'Línea ficticia T23', 't23-ficticia', true) RETURNING id) "
+            "INSERT INTO crm.conversacion (contacto_id, linea_id) SELECT c.id, l.id FROM c, l RETURNING id"
+        )
+    )
+    sesion.execute(
+        text(
+            "INSERT INTO crm.mensaje (conversacion_id, direccion, autor_tipo, texto, creado_en) "
+            "VALUES (:cv, 'entrante', 'prospecto', 'Prueba pendiente', '2026-12-10 21:30-04')"
+        ),
+        {"cv": conversacion},
+    )
+    params = {"desde": "2026-12-10"}
+    informe = cliente.get(RUTA, params=params).json()
+    assert informe["pendientes"] == [
+        {"conversacion_id": conversacion, "funcionario": "Sin asignar", "sede": "Otra", "antiguedad_horas": 2.5}
+    ]
+    descarga = cliente.get(f"{RUTA}/excel", params=params)
+    libro = load_workbook(BytesIO(descarga.content))
+    try:
+        celda = libro["Pendientes al cierre"]["D2"]
+        assert celda.value == 2.5 and celda.data_type == "n"
+    finally:
+        libro.close()
+
+
 def test_rol_lector_consulta_reportes_sin_privilegios_sobre_tablas():
     motor = crear_motor(obtener_config())
     if motor is None:

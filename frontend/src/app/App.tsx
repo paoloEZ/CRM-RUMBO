@@ -5,6 +5,7 @@ import { Bandeja } from "../pantallas/Bandeja";
 import { Importaciones } from "../pantallas/Importaciones";
 import { Login } from "../pantallas/Login";
 import { Reportes } from "../pantallas/Reportes";
+import { Repositorio } from "../pantallas/Repositorio";
 import { Cargando, EnConstruccion, NoEncontrada, SinPermiso } from "../pantallas/Simples";
 import { ProveedorRutas, Redirigir, useRutas } from "./rutas";
 import { inicioPorRol, ProveedorSesion, useSesion, type Rol } from "./sesion";
@@ -33,7 +34,7 @@ const RUTAS: { camino: string; roles: Rol[]; pantalla: () => ReactNode }[] = [
   {
     camino: "/repositorio",
     roles: TODOS,
-    pantalla: () => <EnConstruccion id="P07" titulo="Repositorio" tarea="T-21" descripcion="Artículos y atajos para responder." />,
+    pantalla: () => <Repositorio />,
   },
   {
     camino: "/importaciones",

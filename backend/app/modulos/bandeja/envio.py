@@ -15,6 +15,8 @@ from sqlalchemy.orm import Session
 from app.canales.meta import envio as meta
 from app.modulos.bandeja.avisos import Aviso, notificar_conversacion
 from app.modulos.bandeja.mensajes import bloquear_envio_linea, registrar_respuesta
+from app.modulos.leads.etapas import FECHA_BOLIVIA, PERIODO_EN_FECHA, cambiar_etapa
+from app.modulos.repositorio import articulo_enviado
 from app.nucleo.autenticacion import UsuarioActual, requiere_rol
 from app.nucleo.bd import obtener_sesion
 from app.nucleo.config import obtener_config
@@ -22,8 +24,12 @@ from app.nucleo.config import obtener_config
 router = APIRouter(prefix="/bandeja", tags=["bandeja"])
 
 
-class EnvioTexto(BaseModel):
+class DatosEnvio(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    articulo_version_id: Annotated[int, Field(gt=0, le=2**63 - 1)] | None = None
+
+
+class EnvioTexto(DatosEnvio):
     tipo: Literal["texto"]
     texto: str = Field(min_length=1, max_length=4096, pattern=r"\S")
 
@@ -31,8 +37,7 @@ class EnvioTexto(BaseModel):
         return {"type": "text", "text": {"body": self.texto}}
 
 
-class EnvioImagen(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class EnvioImagen(DatosEnvio):
     tipo: Literal["imagen"]
     texto: str | None = Field(default=None, max_length=1024)
     imagen_meta_id: str | None = Field(default=None, pattern=r"^[0-9]{1,40}$")
@@ -90,6 +95,23 @@ def _destino(bsuid: str | None, telefono: str | None, *, preferir_telefono: bool
     raise HTTPException(status.HTTP_409_CONFLICT, "La conversación no tiene un destinatario de WhatsApp válido.")
 
 
+def _informar(sesion: Session, contacto_id: int, usuario_id: int, momento: datetime) -> None:
+    periodo = PERIODO_EN_FECHA.format(fecha=FECHA_BOLIVIA)
+    lead_id = sesion.scalar(
+        text(
+            f"""
+            SELECT l.id FROM lead l JOIN ({periodo}) p ON p.id = l.periodo_id
+            WHERE l.contacto_id = :contacto AND l.etapa = 'calificado'
+              AND l.sede_id IS NOT NULL AND l.carrera_id IS NOT NULL
+            FOR UPDATE OF l
+            """
+        ),
+        {"contacto": contacto_id},
+    )
+    if lead_id is not None:
+        cambiar_etapa(sesion, lead_id, "informado", "sistema", usuario_id=usuario_id, ahora=momento)
+
+
 @router.post(
     "/conversaciones/{conversacion_id}/mensajes",
     response_model=MensajeEnviado,
@@ -105,7 +127,8 @@ def enviar_mensaje(
         sesion.execute(
             text(
                 """
-            SELECT c.operador_id, c.estado, c.ultimo_entrante_en, l.externo_id AS linea,
+            SELECT c.operador_id, c.estado, c.ultimo_entrante_en, c.contacto_id, ct.tipo AS tipo_contacto,
+                   l.externo_id AS linea,
                    l.canal, l.activa, l.es_prueba, ct.telefono_e164 AS telefono
             FROM conversacion c
             JOIN linea l ON l.id = c.linea_id
@@ -157,6 +180,9 @@ def enviar_mensaje(
         telefono_entrante or conversacion["telefono"],
         preferir_telefono=conversacion["es_prueba"] and bool(telefono_entrante),
     )
+    tipo_articulo = None
+    if envio.articulo_version_id is not None:
+        tipo_articulo = articulo_enviado(sesion, envio.articulo_version_id, envio.texto or "")
     if isinstance(envio, EnvioImagen) and envio.imagen_base64 is not None:
         assert envio.imagen_mime is not None
         try:
@@ -178,9 +204,9 @@ def enviar_mensaje(
     id_mensaje = sesion.execute(
         text(
             "INSERT INTO mensaje (conversacion_id, direccion, autor_tipo, autor_usuario_id, tipo, "
-            "texto, externo_id, estado_entrega, error_detalle, creado_en, payload) "
+            "texto, externo_id, estado_entrega, error_detalle, creado_en, payload, articulo_version_id) "
             "VALUES (:conversacion, 'saliente', 'operador', :autor, :tipo, :texto, :externo, "
-            ":estado, :error, :momento, CAST(:payload AS jsonb)) RETURNING id"
+            ":estado, :error, :momento, CAST(:payload AS jsonb), :articulo) RETURNING id"
         ),
         {
             "conversacion": conversacion_id,
@@ -192,6 +218,7 @@ def enviar_mensaje(
             "error": error,
             "momento": momento,
             "payload": json.dumps({"image": contenido["image"]}) if envio.tipo == "imagen" else None,
+            "articulo": envio.articulo_version_id if estado == "enviado" else None,
         },
     ).scalar_one()
     if estado == "enviado":
@@ -206,6 +233,8 @@ def enviar_mensaje(
             ),
             {"usuario": usuario.id, "id": conversacion_id},
         )
+        if tipo_articulo in ("ficha_carrera", "promocion") and conversacion["tipo_contacto"] == "prospecto":
+            _informar(sesion, conversacion["contacto_id"], usuario.id, momento)
     notificar_conversacion(sesion, conversacion_id, Aviso.CHAT)
     sesion.commit()
     return MensajeEnviado(id=id_mensaje, tipo=envio.tipo, texto=envio.texto, estado_entrega=estado, error_detalle=error)

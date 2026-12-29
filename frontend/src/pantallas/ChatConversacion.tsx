@@ -221,7 +221,7 @@ function VistaChat({
             {ventana === null || ventana <= 0
               ? <p className="aviso">El envío está fuera de la ventana de WhatsApp. Espera un mensaje del contacto para responder.</p>
               : ventana <= 120 && <p className="aviso">La ventana de WhatsApp vence en {ventana} min.</p>}
-            <Compositor id={id} habilitado={ventana !== null && ventana > 0} alEnviar={actualizar} />
+             <Compositor key={id} id={id} habilitado={ventana !== null && ventana > 0} alEnviar={actualizar} />
           </>
         )}
       </section>

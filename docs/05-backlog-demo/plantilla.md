@@ -20,7 +20,7 @@ El backlog completo también está en [`backlog-demo.csv`](backlog-demo.csv), pa
 | Pendiente al iniciar el plan | 19 tareas, 58,5 h-persona |
 | Pendiente tras T-17 | 13 tareas, 39,5 h-persona |
 | Corte del 23 de diciembre | 18 tareas integradas, 51 h del presupuesto inicial |
-| Pendiente al corte del 23 | **10 tareas, 27 h-persona** |
+| Pendiente tras integrar T-20 | **8 tareas, 19 h-persona** |
 | Capacidad de una persona | Aproximadamente 34–36 h entre el 18 y el 23, contando el fin de semana. Al iniciar el plan, la brecha era de 22,5–24,5 h |
 | Capacidad propuesta | Dos personas técnicas con unas 6 h efectivas por día durante seis días (72 h-persona), con 13,5 h de margen total. Disponibilidad del fin de semana por confirmar |
 | Tiempo de Paolo y participantes | Paolo reserva 2–3 h para aprobación, Meta y T-27/T-28 dentro de la capacidad técnica si cubre uno de los frentes. Reservar también 1–2 h para una segunda persona operadora en los ensayos y confirmar el dispositivo autorizado |
@@ -46,9 +46,9 @@ El calendario marca fechas objetivo de entrega. Los paquetes pueden empezar ante
 
 ### Dependencias y trabajo en paralelo
 
-- **Camino crítico al iniciar el plan (35 h):** T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Al corte del 23, el tramo pendiente va de T-33 a T-28 y suma 18,5 h presupuestadas. La espera de revisiones y de Meta puede alargarlo.
-- **Frente A:** T-25 deja disponible el ajuste del desborde por consola para T-15. T-13 registra la primera respuesta y los cambios de estado. T-15 usa la transición a espera del prospecto para repartir el siguiente cupo. T-16 ejecuta los temporizadores cada minuto. T-17 refresca la bandeja con avisos tras confirmar los cambios. T-18 añade pestañas, filtros, ficha, historial y compositor sobre esa conexión. La [guía de validación en Docker](../guias/aceptacion-t18-docker.md) reproduce el chat en vivo, los ecos y la entrega. T-33 requiere las acciones y temporizadores. T-19 puede salir de T-18 y llamar al reparto de T-15 al pasar a disponible. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
-- **Frente B.** T-34 y T-10 están integradas. El PR #27 adelanta el lector y el cruce de T-11. Su cierre requiere las etapas de T-20. Se pueden preparar las vistas y los permisos de Metabase para T-23 mientras llega T-11 y se verifican los eventos de atención. T-26 se cierra al comprobar los dos flujos de importación. El frente de datos trabaja en su propio worktree desde `main`.
+- El camino crítico original era de 35 h y seguía T-12 → T-15 → T-17 → T-18 → T-33 → T-20 → T-11 → T-23 → T-28. Tras integrar T-20, el tramo pendiente va de T-11 a T-28 y suma 10,5 h presupuestadas. La espera de revisiones y de Meta puede alargarlo.
+- **Frente A.** T-25 deja disponible el ajuste del desborde por consola para T-15. T-13 registra la primera respuesta y los cambios de estado. T-15 usa la transición a espera del prospecto para repartir el siguiente cupo. T-16 ejecuta los temporizadores cada minuto. T-17 refresca la bandeja con avisos tras confirmar los cambios. T-18 añade pestañas, filtros, ficha, historial y compositor sobre esa conexión. La [guía de validación en Docker](../guias/aceptacion-t18-docker.md) reproduce el chat en vivo, los ecos y la entrega. T-33 integra las [acciones de P02](../guias/aceptacion-t33-docker.md). T-19 usa el reparto de T-15 al pasar a disponible. T-20 habilita la etapa de T-21 y la derivación T-22. El atajo de T-21 puede prepararse sobre el compositor antes de conectar el cambio de etapa.
+- **Frente B.** T-34 y T-10 están integradas. El PR #27 adelanta el lector y el cruce de T-11. El [contrato de etapas de T-20](../guias/aceptacion-t20-docker.md#contrato-para-el-cruce-de-inscritos) ya está disponible en `main`. Se pueden preparar las vistas y los permisos de Metabase para T-23 mientras llega T-11 y se verifican los eventos de atención. T-26 se cierra al comprobar los dos flujos de importación. El frente de datos trabaja en su propio worktree desde `main`.
 - **Coordinación:** el frente A controla la bandeja, la recepción, el envío y la asignación. El frente B controla importaciones, alias, muestras y reportes. Mantener un responsable para el generador y el backlog. Revisar los PR en orden de dependencia. T-27 se reserva para el entorno de demo. T-28 necesita los dos frentes, los datos semilla y el entorno listo.
 
 ### Hitos de control
@@ -133,7 +133,7 @@ Si falla internet o Meta durante la demo, se muestra el video local para los pas
 |---|---|---|
 | Meta, túnel o remitente | Credencial de prueba vencida o callback caído | T-27 verifica la URL fija y el respaldo. T-28 comprueba el recorrido real con el entorno de prueba |
 | Disponibilidad o demora de revisión | Primera entrega pendiente el 18 o dos personas sin disponibilidad el 19 y 20 | Recalcular la capacidad ese día y confirmar el guion que se puede ensayar |
-| Integración de bandeja y asignación | Faltan permisos, toma, transferencia o cierre en el candidato | Priorizar T-33 y comprobar asignación, reposición de cupo y avisos con dos sesiones |
+| Integración de bandeja y asignación | Falla el reparto o una acción de P02 en el candidato | Comprobar permisos, reposición de cupo y avisos con dos sesiones |
 | Cruce e informe | El 22 falta un resultado de T-11 que pueda conciliarse con el archivo y la ficha | Adelantar las pruebas con muestras, aplicar los recortes acordados y reconciliar el consolidado con el informe diario |
 | Ensayo y entorno | El 23 no hay dos ensayos completos o respaldo utilizable | Congelar la versión estable y grabar antes de cerrar el día los segmentos comprobados |
 

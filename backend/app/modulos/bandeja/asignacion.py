@@ -54,7 +54,9 @@ def _parametros(sesion: Session) -> dict:
     )
 
 
-def _elegir_operador(sesion: Session, conversacion: Row, ahora: datetime, parametros: dict) -> Row | None:
+def _elegir_operador(
+    sesion: Session, conversacion: Row, ahora: datetime, parametros: dict, *, continuidad: bool
+) -> Row | None:
     return sesion.execute(
         text(
             f"""
@@ -84,8 +86,8 @@ def _elegir_operador(sesion: Session, conversacion: Row, ahora: datetime, parame
                             ELSE 3 END AS preferencia
                 FROM elegibles u
                 LEFT JOIN equipo e ON e.usuario_id = u.id
-                LEFT JOIN antecedente ac ON ac.operador_id = u.id
-                LEFT JOIN lead_activo la ON la.operador_id = u.id
+                LEFT JOIN antecedente ac ON :continuidad AND ac.operador_id = u.id
+                LEFT JOIN lead_activo la ON :continuidad AND la.operador_id = u.id
             )
             SELECT id, CASE WHEN preferencia < 2 THEN 'continuidad'
                             WHEN preferencia = 2 THEN 'rotacion'
@@ -105,6 +107,7 @@ def _elegir_operador(sesion: Session, conversacion: Row, ahora: datetime, parame
             "tope": parametros["asignacion.tope_por_operador"],
             "dias": parametros["asignacion.continuidad_dias"],
             "desborde": parametros["asignacion.desborde_activo"],
+            "continuidad": continuidad,
         },
     ).one_or_none()
 
@@ -170,7 +173,24 @@ def finalizar_asignaciones(sesion: Session, ids: list[int], motivo: str, ahora: 
     )
 
 
-def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: datetime | None = None) -> int | None:
+def devolver_por_desconexion(sesion: Session, ids: list[int], ahora: datetime) -> None:
+    """Devuelve conversaciones bloqueadas por el llamador y cierra su asignación."""
+    sesion.execute(
+        text(
+            """
+            UPDATE conversacion SET estado = 'en_cola', operador_id = NULL, asignada_en = NULL,
+                primera_respuesta_vence_en = NULL
+            WHERE id = ANY(:ids)
+            """
+        ),
+        {"ids": ids},
+    )
+    finalizar_asignaciones(sesion, ids, "desconexion", ahora)
+
+
+def asignar_conversacion(
+    sesion: Session, conversacion_id: int, *, ahora: datetime | None = None, continuidad: bool = True
+) -> int | None:
     """Intenta asignar una conversación en cola dentro de la transacción del llamador."""
     bloquear_reparto(sesion)
     ahora = ahora if ahora is not None else datetime.now(UTC)
@@ -192,7 +212,7 @@ def asignar_conversacion(sesion: Session, conversacion_id: int, *, ahora: dateti
         return None
 
     parametros = _parametros(sesion)
-    operador = _elegir_operador(sesion, conversacion, ahora, parametros)
+    operador = _elegir_operador(sesion, conversacion, ahora, parametros, continuidad=continuidad)
     if operador is None:
         return None
 

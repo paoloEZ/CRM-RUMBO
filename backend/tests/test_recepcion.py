@@ -205,6 +205,7 @@ def test_prospecto_que_vuelve_a_escribir_pasa_a_en_atencion(sesion, linea, opera
     recibir(sesion, M.mensaje("wamid.R14"))
     c = conversacion(sesion, "wamid.R14")["id"]
     _asignar(sesion, c, operador, "esperando_prospecto")
+    sesion.execute(text("UPDATE usuario SET estado_disponibilidad = 'disponible' WHERE id = :id"), {"id": operador})
     sesion.execute(
         text("UPDATE conversacion SET ultimo_saliente_en = to_timestamp(:t) WHERE id = :id"), {"t": T0 + 10, "id": c}
     )

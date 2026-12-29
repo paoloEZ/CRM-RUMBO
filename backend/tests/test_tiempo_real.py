@@ -178,6 +178,29 @@ def test_bandeja_requiere_sesion():
         assert cliente.get("/bandeja/conversaciones").status_code == 401
 
 
+def test_t19_desconexion_con_conversacion_en_uso_revierte_el_cambio(bandeja_confirmada):
+    motor, uid, cid, _, _, _ = bandeja_confirmada
+    with Session(motor) as sesion, sesion.begin():
+        sesion.execute(text("UPDATE usuario SET estado_disponibilidad = 'disponible' WHERE id = :id"), {"id": uid})
+    with TestClient(app) as cliente, ThreadPoolExecutor(max_workers=1) as hilos:
+        poner_cookie(cliente, uid)
+        with Session(motor) as bloqueada:
+            bloqueada.execute(text("SELECT id FROM conversacion WHERE id = :id FOR UPDATE"), {"id": cid})
+            solicitud = hilos.submit(cliente.post, "/bandeja/disponibilidad", json={"estado": "desconectado"})
+            respuesta = solicitud.result(timeout=5)
+            assert respuesta.status_code == 409
+            assert "en uso" in respuesta.json()["detail"]
+    with Session(motor) as sesion:
+        assert (
+            sesion.scalar(text("SELECT estado_disponibilidad FROM usuario WHERE id = :id"), {"id": uid}) == "disponible"
+        )
+        assert (
+            sesion.scalar(text("SELECT count(*) FROM usuario_estado_historial WHERE usuario_id = :id"), {"id": uid})
+            == 0
+        )
+        assert sesion.scalar(text("SELECT operador_id FROM conversacion WHERE id = :id"), {"id": cid}) == uid
+
+
 @pytest.mark.parametrize("rol", ["operador", "administradora"])
 def test_t33_dos_tomas_simultaneas_tienen_un_solo_ganador(bandeja_confirmada, rol):
     motor, primero, cid, _, _, segundo = bandeja_confirmada

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Enlace, useRutas } from "../app/rutas";
 import { inicioPorRol, NOMBRE_ROL, useSesion, type Rol } from "../app/sesion";
 import { BotonTema } from "./BotonTema";
+import { DisponibilidadOperador } from "./DisponibilidadOperador";
 import { Marca } from "./Marca";
 
 /** Secciones del menú y quién las ve (documento 04, mapa de pantallas). */
@@ -41,8 +42,8 @@ export function BarraSuperior() {
           </Enlace>
         ))}
       </nav>
-      {/* El selector de estado (HU-05) y el contador de conversaciones llegan con la bandeja (T-13, T-18). */}
       <div className="barra__usuario">
+        {usuario.rol !== "admin_tecnico" && <DisponibilidadOperador key={usuario.id} />}
         <BotonTema />
         <span className="barra__nombre">
           <span>{usuario.nombre}</span>

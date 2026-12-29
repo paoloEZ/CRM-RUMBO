@@ -46,9 +46,13 @@ docker @rumbo exec -T backend python scripts/probar_t18.py preparar
 
 P07 usa las tablas existentes de artículos. El contenido enviado queda vinculado a su versión en el mensaje. La demo permite editar el artículo actual y mantiene esa referencia histórica, sin una pantalla de gestión de versiones.
 
+Si la conversación conserva un lead de un periodo anterior, el envío efectivo de un artículo atribuye al autor al lead vigente. La atribución y el cambio a **Informado**, cuando corresponde, se guardan en la misma transacción. El envío fallido conserva la etapa y la atribución de ambos leads.
+
 ## Resultado en el worktree
 
 La suite completa de backend pasó **279 pruebas** en PostgreSQL y Docker. También pasaron las 17 pruebas focalizadas de artículos y envío, Ruff, la comprobación de formato, los tipos de TypeScript y la compilación del frontend. Alembic quedó en `t23_precision_jornada (head)`.
+
+Con la corrección de atribución de B-01 pasaron **281 pruebas de backend** y **19 focalizadas** en Docker. Las regresiones cubren ficha de carrera, promoción y guion en conversaciones vinculadas a un lead antiguo. También pasaron Ruff y la comprobación de formato en los dos archivos Python de la corrección.
 
 En el navegador, una administradora ficticia creó y publicó un borrador en P07. Un operador ficticio abrió el selector con `/` en P02, encontró el artículo por su atajo e insertó su contenido en la respuesta. Las pruebas automatizadas verificaron la transición y el historial usando Meta simulada.
 

@@ -115,6 +115,11 @@ def test_vigencia_promocion_atajo_y_filtros(escenario):
 
 def _lead_vigente(sesion):
     contacto = escalar(sesion, f"SELECT contacto_id FROM conversacion WHERE id = {ID_CONVERSACION}")
+    operador_anterior = escalar(
+        sesion,
+        "INSERT INTO usuario (nombre, email, hash_contrasena, rol) "
+        "VALUES ('Operador anterior ficticio', 'anterior-t21@rumbo.test', 'x', 'operador') RETURNING id",
+    )
     sesion.execute(text("UPDATE contacto SET tipo = 'prospecto' WHERE id = :id"), {"id": contacto})
     anterior, vigente = (
         sesion.execute(
@@ -134,25 +139,35 @@ def _lead_vigente(sesion):
         sesion.execute(
             text(
                 """
-            INSERT INTO lead (contacto_id, periodo_id, sede_id, carrera_id, etapa)
-            SELECT :contacto, periodo, (SELECT min(id) FROM sede), (SELECT min(id) FROM carrera), 'calificado'
+            INSERT INTO lead (contacto_id, periodo_id, sede_id, carrera_id, etapa, operador_ultimo_id)
+            SELECT :contacto, periodo, (SELECT min(id) FROM sede), (SELECT min(id) FROM carrera),
+                   'calificado', :operador
             FROM (VALUES (:anterior), (:vigente)) AS periodos(periodo)
             RETURNING id
             """
             ),
-            {"contacto": contacto, "anterior": anterior, "vigente": vigente},
+            {"contacto": contacto, "anterior": anterior, "vigente": vigente, "operador": operador_anterior},
         )
         .scalars()
         .all()
     )
     sesion.execute(text(f"UPDATE conversacion SET lead_id = :lead WHERE id = {ID_CONVERSACION}"), {"lead": historico})
-    return historico, actual
+    return historico, actual, operador_anterior
 
 
-def test_uso_registra_version_y_pasa_el_lead_vigente_a_informado_una_vez(caso, sesion, monkeypatch):
+def _etapa_y_operador(sesion, lead):
+    return sesion.execute(text("SELECT etapa, operador_ultimo_id FROM lead WHERE id = :id"), {"id": lead}).one()
+
+
+@pytest.mark.parametrize(
+    ("tipo", "etapa"), [("ficha_carrera", "informado"), ("promocion", "informado"), ("guion", "calificado")]
+)
+def test_uso_registra_version_y_atribuye_solo_el_lead_vigente(caso, sesion, monkeypatch, tipo, etapa):
     cliente, ruta, llamadas = caso
-    historico, vigente = _lead_vigente(sesion)
-    articulo = crear(cliente)
+    historico, vigente, anterior = _lead_vigente(sesion)
+    autor = escalar(sesion, f"SELECT operador_id FROM conversacion WHERE id = {ID_CONVERSACION}")
+    assert autor != anterior
+    articulo = crear(cliente, tipo=tipo, vigente_hasta=(datetime.now(UTC) + timedelta(days=1)).isoformat())
     sesion.execute(text("UPDATE articulo SET estado = 'publicado' WHERE id = :id"), {"id": articulo["id"]})
     contenido = f"Hola. {articulo['contenido']}"
     cuerpo = {"tipo": "texto", "texto": contenido, "articulo_version_id": articulo["version_id"]}
@@ -167,18 +182,18 @@ def test_uso_registra_version_y_pasa_el_lead_vigente_a_informado_una_vez(caso, s
     )
     monkeypatch.setattr(envio.meta, "enviar", lambda *_: "wamid.T21.segundo")
     assert cliente.post(ruta, json=cuerpo).status_code == 201
-    assert escalar(sesion, "SELECT etapa FROM lead WHERE id = :id", id=historico) == "calificado"
-    assert escalar(sesion, "SELECT etapa FROM lead WHERE id = :id", id=vigente) == "informado"
+    assert _etapa_y_operador(sesion, historico) == ("calificado", anterior)
+    assert _etapa_y_operador(sesion, vigente) == (etapa, autor)
     historia = sesion.execute(
         text("SELECT etapa_anterior, etapa_nueva, origen, usuario_id FROM lead_etapa_historial WHERE lead_id = :id"),
         {"id": vigente},
-    ).one()
-    assert historia[:3] == ("calificado", "informado", "sistema") and historia.usuario_id is not None
+    ).all()
+    assert historia == ([("calificado", "informado", "sistema", autor)] if etapa == "informado" else [])
 
 
 def test_no_envia_borrador_o_vencido_y_no_registra_un_fallo_de_meta(caso, sesion, monkeypatch):
     cliente, ruta, llamadas = caso
-    _, vigente = _lead_vigente(sesion)
+    historico, vigente, anterior = _lead_vigente(sesion)
     articulo = crear(cliente)
     cuerpo = {"tipo": "texto", "texto": articulo["contenido"], "articulo_version_id": articulo["version_id"]}
     assert cliente.post(ruta, json=cuerpo).status_code == 409
@@ -200,4 +215,5 @@ def test_no_envia_borrador_o_vencido_y_no_registra_un_fallo_de_meta(caso, sesion
     respuesta = cliente.post(ruta, json=cuerpo)
     assert respuesta.status_code == 201 and respuesta.json()["estado_entrega"] == "fallido"
     assert escalar(sesion, "SELECT articulo_version_id FROM mensaje WHERE id = :id", id=respuesta.json()["id"]) is None
-    assert escalar(sesion, "SELECT etapa FROM lead WHERE id = :id", id=vigente) == "calificado"
+    assert _etapa_y_operador(sesion, historico) == ("calificado", anterior)
+    assert _etapa_y_operador(sesion, vigente) == ("calificado", anterior)

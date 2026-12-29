@@ -95,21 +95,31 @@ def _destino(bsuid: str | None, telefono: str | None, *, preferir_telefono: bool
     raise HTTPException(status.HTTP_409_CONFLICT, "La conversación no tiene un destinatario de WhatsApp válido.")
 
 
-def _informar(sesion: Session, contacto_id: int, usuario_id: int, momento: datetime) -> None:
+def _atribuir_articulo(
+    sesion: Session, contacto_id: int, usuario_id: int, momento: datetime, *, informar: bool
+) -> None:
     periodo = PERIODO_EN_FECHA.format(fecha=FECHA_BOLIVIA)
-    lead_id = sesion.scalar(
+    lead = sesion.execute(
         text(
             f"""
-            SELECT l.id FROM lead l JOIN ({periodo}) p ON p.id = l.periodo_id
-            WHERE l.contacto_id = :contacto AND l.etapa = 'calificado'
-              AND l.sede_id IS NOT NULL AND l.carrera_id IS NOT NULL
+            SELECT l.id, l.etapa, l.operador_ultimo_id,
+                   l.sede_id IS NOT NULL AND l.carrera_id IS NOT NULL AS completo
+            FROM lead l JOIN ({periodo}) p ON p.id = l.periodo_id
+            WHERE l.contacto_id = :contacto AND l.etapa <> 'inscrito'
             FOR UPDATE OF l
             """
         ),
         {"contacto": contacto_id},
-    )
-    if lead_id is not None:
-        cambiar_etapa(sesion, lead_id, "informado", "sistema", usuario_id=usuario_id, ahora=momento)
+    ).one_or_none()
+    if lead is None:
+        return
+    if lead.operador_ultimo_id != usuario_id:
+        sesion.execute(
+            text("UPDATE lead SET operador_ultimo_id = :usuario WHERE id = :id"),
+            {"usuario": usuario_id, "id": lead.id},
+        )
+    if informar and lead.etapa == "calificado" and lead.completo:
+        cambiar_etapa(sesion, lead.id, "informado", "sistema", usuario_id=usuario_id, ahora=momento)
 
 
 @router.post(
@@ -223,18 +233,26 @@ def enviar_mensaje(
     ).scalar_one()
     if estado == "enviado":
         registrar_respuesta(sesion, conversacion_id, momento)
-        sesion.execute(
-            text(
-                """
-                UPDATE lead ld SET operador_ultimo_id = :usuario
-                FROM conversacion cv WHERE cv.id = :id AND ld.id = cv.lead_id AND ld.etapa <> 'inscrito'
-                  AND ld.operador_ultimo_id IS DISTINCT FROM :usuario
-                """
-            ),
-            {"usuario": usuario.id, "id": conversacion_id},
-        )
-        if tipo_articulo in ("ficha_carrera", "promocion") and conversacion["tipo_contacto"] == "prospecto":
-            _informar(sesion, conversacion["contacto_id"], usuario.id, momento)
+        if tipo_articulo is None:
+            sesion.execute(
+                text(
+                    """
+                    UPDATE lead ld SET operador_ultimo_id = :usuario
+                    FROM conversacion cv WHERE cv.id = :id AND ld.id = cv.lead_id AND ld.etapa <> 'inscrito'
+                      AND ld.operador_ultimo_id IS DISTINCT FROM :usuario
+                    """
+                ),
+                {"usuario": usuario.id, "id": conversacion_id},
+            )
+        else:
+            _atribuir_articulo(
+                sesion,
+                conversacion["contacto_id"],
+                usuario.id,
+                momento,
+                informar=tipo_articulo in ("ficha_carrera", "promocion")
+                and conversacion["tipo_contacto"] == "prospecto",
+            )
     notificar_conversacion(sesion, conversacion_id, Aviso.CHAT)
     sesion.commit()
     return MensajeEnviado(id=id_mensaje, tipo=envio.tipo, texto=envio.texto, estado_entrega=estado, error_detalle=error)

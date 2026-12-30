@@ -5,6 +5,7 @@
 - `main` siempre funciona: se puede levantar con `docker compose up` y pasa las pruebas.
 - Cada tarea del backlog va en su propia rama corta, nombrada con su ID: `t-09-normalizacion-telefonos`, `t-18-bandeja`.
 - Arreglos sueltos que no son una tarea: `fix/<tema>`; documentación: `docs/<tema>`.
+- Para publicar, Paolo autoriza expresamente el SHA, el repositorio público y la rama de destino. Antes del push verifica el SHA, la rama, la URL efectiva de push de `origin` y revisa el diff para descartar datos personales o secretos.
 - La rama se integra a `main` por **squash** del candidato aprobado. Sigue el [procedimiento de publicación, revisión e integración](docs/guias/procedimiento-integracion-pr.md).
 - Las versiones usan etiquetas anotadas como `demo-AAAA-MM-DD` y `piloto-0.1`.
 
@@ -52,7 +53,7 @@ Coordina con quien mantiene el generador antes de editar las tareas en `generar_
 ## Antes de integrar a `main`
 
 - El PR registra las verificaciones aplicables y sus resultados. Para cambios funcionales, reproduce la aceptación en Docker aislado. Para un PR documental, verifica los derivados y el alcance del diff.
-- El Orquestador Maestro aprueba el SHA exacto y su base. Paolo autoriza expresamente el squash.
+- El Orquestador Maestro aprueba el SHA, la base y el árbol esperado. Si la rama partió de una base anterior, se usa el árbol combinado que pasó la aceptación. Paolo autoriza expresamente el squash de ese candidato.
 - Si cambia una regla, la especificación (`docs/01`) se actualiza en el mismo pull request.
 - Si cambia el esquema, va como migración nueva; `docs/02-modelo-de-datos/esquema_v1.sql` queda como referencia del diseño.
 - Nada de datos personales ni secretos (ver [README](README.md#reglas-del-repositorio)).

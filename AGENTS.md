@@ -2,7 +2,7 @@
 
 Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Claude, ChatGPT, Gemini u otra) o una persona. Explica **qué es Rumbo, dónde estamos, qué falta, cómo trabajamos y qué hay que mejorar**. Léelo completo antes de tocar código.
 
-> Última actualización: 2026-12-23. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
+> Última actualización: 2026-12-30. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
 
 ---
 
@@ -107,9 +107,9 @@ El [procedimiento de integración](docs/guias/procedimiento-integracion-pr.md) d
    - cambios de alcance del backlog, coordinados con quien mantiene el generador. Registrar en `HECHAS` las tareas después de verificar su integración en `main`. Actualizar las fuentes y ejecutar `python docs/05-backlog-demo/generar_backlog.py` para obtener el CSV y el backlog.
 5. **Revisar** antes del commit: `ruff format` y `ruff check` sobre los archivos tocados; en el frontend, `npm run tipos`. Buscar datos personales o el nombre de la universidad en el diff.
 6. **Commit** en formato Conventional Commits, en español, con pie `Refs: T-xx, RN-xx` (ver `CONTRIBUTING.md`).
-7. **Pull request** con **Qué cambia** y **Revisión**. Adjuntar SHA del candidato y su base, pruebas ejecutadas, resultados y pasos de aceptación.
-8. **Aprobaciones.** El Orquestador Maestro emite el dictamen del SHA y su base. Paolo comprueba la aceptación que corresponda y autoriza expresamente el squash.
-9. **Squash a `main`.** Verificar otra vez el candidato y la base antes de ejecutar el comando. Comprobar el estado del PR, el commit y el árbol integrado antes de registrar el cierre.
+7. **Publicación y PR.** Antes del push, obtener la autorización expresa de Paolo para el SHA, el repositorio público y la rama de destino. Verificar el SHA, la rama, la URL efectiva de push de `origin` y el diff. En el PR adjuntar **Qué cambia** y **Revisión**, con el candidato, la base, el árbol probado y la evidencia.
+8. **Aprobación para integrar.** El Orquestador Maestro emite el dictamen del candidato, la base y el árbol probado. Paolo autoriza expresamente el squash después de la aceptación que corresponda.
+9. **Squash a `main`.** Verificar el candidato, la base y el árbol esperado. Si la rama partió de una base anterior, probar y cotejar el árbol combinado según la guía. Confirmar el estado del PR y el árbol integrado antes de registrar el cierre.
 
 Niveles de prueba:
 

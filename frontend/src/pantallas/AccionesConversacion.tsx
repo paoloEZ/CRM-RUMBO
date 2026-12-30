@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { api, ErrorApi } from "../api/cliente";
 
@@ -27,9 +27,10 @@ interface Props {
   permisos: PermisosAcciones;
   alResultado: (resultado: ResultadoAccion) => void;
   mostrarFicha: () => void;
+  derivacion?: ReactNode;
 }
 
-export function AccionesConversacion({ ruta, permisos, alResultado, mostrarFicha }: Props) {
+export function AccionesConversacion({ ruta, permisos, alResultado, mostrarFicha, derivacion }: Props) {
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
   const id = useId();
   return (
@@ -48,6 +49,7 @@ export function AccionesConversacion({ ruta, permisos, alResultado, mostrarFicha
           </div>
         );
       })}
+      {derivacion}
       {confirmacion && (
         <DialogoAccion ruta={ruta} permisos={permisos} confirmacion={confirmacion} alResultado={alResultado}
           mostrarFicha={mostrarFicha} cerrar={() => setConfirmacion(null)} />

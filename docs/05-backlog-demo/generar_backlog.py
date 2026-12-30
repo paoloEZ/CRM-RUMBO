@@ -20,7 +20,8 @@ AQUI = Path(__file__).resolve().parent
 
 HECHAS = {
     "T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09",
-    "T-10", "T-12", "T-13", "T-15", "T-16", "T-17", "T-18", "T-20", "T-25", "T-33", "T-34",
+    "T-10", "T-11", "T-12", "T-13", "T-15", "T-16", "T-17", "T-18", "T-19",
+    "T-20", "T-21", "T-22", "T-23", "T-25", "T-26", "T-33", "T-34",
 }  # fmt: skip
 
 # (id, épica, título, alcance para la demo, HU/RN, horas, prioridad, depende de, día)
@@ -36,7 +37,7 @@ T = [
 ("T-09","Datos","Normalización de teléfonos","RN-30 v2: país por defecto, Bolivia, Brasil, Perú y vecinos, estados y regla de columna; partir de normalizacion.py y sus pruebas (documento 06)","RN-30",2,"Imprescindible","T-04","2026-12-06"),
 ("T-12","WhatsApp","Recepción de mensajes","Recepción, deduplicación y coexistencia; persistencia comprobada con un mensaje real de prueba","RN-12, RN-17, RN-19, RNF-01",2,"Imprescindible","T-07, T-09","2026-12-18"),
 ("T-25","Administración","Parámetros y usuarios","Cambio de parámetros de asignación y cierre con bitácora, incluido el desborde; alta de usuarios de prueba por script","HU-34, HU-35, RN-81, RN-91",1.5,"Imprescindible","T-05","2026-12-18"),
-("T-34","Datos","Alias de catálogos","Tabla de alias, búsqueda exacta, alias y parecido (pg_trgm); confirmación en la vista previa de la importación","RN-43",2,"Imprescindible","T-03, T-09","2026-12-18"),
+("T-34","Datos","Alias de catálogos","Búsqueda exacta y por alias, con confirmación en la vista previa de la importación","RN-43",2,"Imprescindible","T-03, T-09","2026-12-18"),
 ("T-13","WhatsApp","Envío de mensajes","Responder con texto e imagen desde conversaciones asignadas, actualizar entrega por webhook y bloquear envíos fuera de la ventana de 24 h","HU-02, HU-10, RN-16",4,"Imprescindible","T-12","2026-12-19"),
 ("T-15","Asignación","Motor de asignación","Equipo de sede, rotación con tope, continuidad, desborde configurable y reparto de cola al liberar cupo. Contrato de disponibilidad para T-19 y pruebas simultáneas en PostgreSQL","RN-01 a RN-04, RN-07, RN-09, RN-80, RN-81",7,"Imprescindible","T-08, T-12, T-25","2026-12-19"),
 ("T-16","Asignación","Temporizadores","Plazo hábil, reasignación sin el operador anterior, reparto al abrir el horario y cierre tras 72 h por defecto. Ejecución cada minuto","RN-05, RN-09, RN-15",2.5,"Imprescindible","T-15","2026-12-20"),
@@ -49,10 +50,10 @@ T = [
 ("T-21","Repositorio","Artículos y atajos","Crear, editar y publicar con vigencia, sin versiones (recorte 3 aplicado); insertar con / en el compositor; el lead pasa a informado","HU-20, HU-21, RN-60 a RN-63",2.5,"Imprescindible","T-18, T-20","2026-12-22"),
 ("T-22","Derivaciones","Derivar a Plataforma","Datos mínimos por tipo, texto listo para copiar, el lead pasa a derivado","HU-27, RN-51",1.5,"Imprescindible","T-20","2026-12-22"),
 ("T-11","Datos","Importar inscritos y cruzar","Sin CI obligatorio; cruce por CI, teléfono y nombre + fecha de nacimiento, y lista de sin coincidencia (recorte 4 aplicado); colegio y localidad; fechas dudosas","HU-30, RN-41, RN-42, RN-46",4,"Imprescindible","T-10, T-20","2026-12-22"),
-("T-27","Demo","Entorno de la demo","Laptop con túnel con nombre y URL fija, configuración de prueba y respaldo verificable de la base","—",2,"Imprescindible","T-07","2026-12-22"),
-("T-23","Reportes","Tableros en Metabase","Rol de solo lectura; informe diario de telemarketing en el formato de la unidad (vista rpt_jornada), consolidado e indicadores con descarga en Excel; tablero de embudo y perfil","HU-32, HU-44, RN-82, RN-90",3.5,"Imprescindible","T-11","2026-12-23"),
+("T-27","Demo","Entorno de la demo","Laptop con túnel con nombre y URL fija, configuración de prueba y respaldo verificable de la base","—",2,"Imprescindible","T-07","2026-12-30"),
+("T-23","Reportes","Informe de telemarketing","P10 con informe diario, consolidado, indicadores y descarga en Excel; rpt_jornada y rol de solo lectura para Metabase","HU-32, HU-44, RN-82, RN-90",3.5,"Imprescindible","T-11","2026-12-23"),
 ("T-26","Demo","Datos de ejemplo","Excel ficticios con formatos representativos, personas repetidas entre bases y coincidencias con el archivo de inscritos","—",1.5,"Imprescindible","T-10, T-11","2026-12-23"),
-("T-28","Demo","Guion y ensayo","Dos ensayos integrales del candidato, comprobación del plan B y video de respaldo","—",3,"Imprescindible","T-19, T-21, T-22, T-23, T-26, T-27","2026-12-23"),
+("T-28","Demo","Guion y ensayo","Dos ensayos integrales del candidato, comprobación del plan B y video de respaldo","—",3,"Imprescindible","T-19, T-21, T-22, T-23, T-26, T-27","2027-01-02"),
 ("T-14","WhatsApp","Agrupar ráfagas","Lote por 20 s de silencio; un solo aviso por ráfaga","RN-10, RN-11",2,"Deseable","T-12","—"),
 ("T-24","Supervisión","Pantalla propia del tablero en vivo","Según el wireframe P06; en la demo lo reemplaza el tablero de operación de Metabase","HU-12, HU-13",4,"Deseable","T-15, T-17","—"),
 ("T-30","Administración","Pantalla de parámetros","Editar parámetros y horario desde la interfaz","HU-35",2,"Deseable","T-25","—"),
@@ -84,8 +85,9 @@ def main():
             assert IDX[d][8] != "—" and IDX[d][8] <= t[8], f"{t[0]} depende de {d}, planificada después"
 
     nombres = {
-        "2026-12-18": "vie 18", "2026-12-19": "sáb 19", "2026-12-20": "dom 20",
-        "2026-12-21": "lun 21", "2026-12-22": "mar 22", "2026-12-23": "mié 23",
+        "2026-12-18": "vie 18 dic", "2026-12-19": "sáb 19 dic", "2026-12-20": "dom 20 dic",
+        "2026-12-21": "lun 21 dic", "2026-12-22": "mar 22 dic", "2026-12-23": "mié 23 dic",
+        "2026-12-30": "mié 30 dic", "2027-01-02": "sáb 2 ene",
     }  # fmt: skip
     filas = [
         "| ID | Épica | Tarea | Alcance en la demo | Historias y reglas | Horas | Depende de |",
@@ -102,9 +104,9 @@ def main():
         ts = dias.get(clave, [])
         if ts:
             texto = ", ".join(t[0] + " " + t[2] for t in ts)
-            filas_dias.append(f"| {nombre} dic | {texto} | {fmt(sum(t[5] for t in ts))} |")
+            filas_dias.append(f"| {nombre} | {texto} | {fmt(sum(t[5] for t in ts))} |")
         else:
-            filas_dias.append(f"| {nombre} dic | Colchón para pruebas y correcciones | — |")
+            filas_dias.append(f"| {nombre} | Colchón para pruebas y correcciones | — |")
 
     with open(AQUI / "backlog-demo.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, lineterminator="\n")

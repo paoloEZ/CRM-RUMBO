@@ -2,7 +2,7 @@
 
 Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Claude, ChatGPT, Gemini u otra) o una persona. Explica **qué es Rumbo, dónde estamos, qué falta, cómo trabajamos y qué hay que mejorar**. Léelo completo antes de tocar código.
 
-> Última actualización: 2026-12-23. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
+> Última actualización: 2026-12-30. Al cerrar cada tarea, actualiza la sección [Estado actual](#3-estado-actual).
 
 ---
 
@@ -11,7 +11,7 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 - CRM para la unidad de Marketing y Telemarketing de **una universidad privada de Bolivia con 8 sedes**. El nombre de la universidad **no** va en el repositorio.
 - Atiende los WhatsApp de las sedes (y luego Messenger e Instagram) desde una bandeja compartida. Asigna las conversaciones por sede, lleva la ficha del prospecto y su etapa (lead), importa los Excel de contactos e inscritos, deriva a Plataforma y calcula el informe diario de telemarketing.
 - **Desarrollador único:** Paolo. La IA escribe código, pruebas y documentación. Paolo prueba en su PC (Windows + Docker Desktop) y decide.
-- **Hito:** demostración institucional el **sábado 26 de diciembre de 2026**. El congelamiento propuesto es el miércoles 23. El plan está en `docs/05-backlog-demo/backlog-y-guion.md`.
+- **Hito:** demostración institucional tentativa el **lunes 4 de enero de 2027**. El congelamiento se propone para el **sábado 2 de enero**, tras los ensayos y el respaldo. [Plan de la demo](docs/05-backlog-demo/backlog-y-guion.md)
 - Todo se escribe en **español** (código, tablas, commits, documentación y conversación con Paolo).
 
 ## 2. Reglas que no se negocian
@@ -46,10 +46,16 @@ Este archivo es el punto de entrada para quien continúe el proyecto: una IA (Cl
 | T-17 | Avisos privados de mensajes, asignación, reasignación y cierre por WebSocket tras confirmar las transacciones. La bandeja de conversaciones propias se actualiza al recibirlos y al reconectar. PR #24 |
 
 | T-18 | P02 con pestañas, filtros, chat, ficha de solo lectura y compositor. Integrada por el PR #28. [Validación en Docker](docs/guias/aceptacion-t18-docker.md) |
+| T-19 | Disponibilidad del operador y señal de sesión en P02. Integrada por el PR #34 en `ca75ac5`. [Validación en Docker](docs/guias/aceptacion-t19-docker.md) |
 | T-20 | Ficha editable, historial de etapas y cierre con el lead vigente de P02. Integrada por el PR #31. [Contrato para T-11](docs/guias/aceptacion-t20-docker.md#contrato-para-el-cruce-de-inscritos) |
+| T-21 | Artículos vigentes y atajos en el compositor. Integrada por el PR #35 en `417a4b9`. [Validación en Docker](docs/guias/aceptacion-t21-docker.md) |
+| T-22 | Derivación a Plataforma desde P02. Integrada por el PR #36 en `d3368b6`. [Validación en Docker](docs/guias/aceptacion-t22-docker.md) |
 | T-33 | Tomar, transferir y cerrar desde P02 con historial y avisos confirmados. Integrada por el PR #30. [Validación en Docker](docs/guias/aceptacion-t33-docker.md) |
-| T-34 | Resolución de catálogos y confirmación de alias. Integrada por el PR #25. [Validación en Docker](docs/guias/aceptacion-t34-docker.md) |
+| T-34 | Búsqueda exacta de catálogos y confirmación de alias. Integrada por el PR #25. [Validación en Docker](docs/guias/aceptacion-t34-docker.md) |
 | T-10 | P09 con vista previa, confirmación y descarga de errores al importar contactos. Integrada por el PR #26. [Validación en Docker](docs/guias/aceptacion-t10-vista-previa.md) |
+| T-11 | P09 cruza inscritos y actualiza el lead del período. Integrada por el PR #27 en `9bc0fb6`. [Validación en Docker](docs/guias/avance-t11-cruce-inscritos.md) |
+| T-23 | P10 con informe diario, consolidado y Excel, además de vistas de solo lectura. Integrada por el PR #32 en `789c3a0`. [Validación en Docker](docs/guias/aceptacion-t23-reportes.md) |
+| T-26 | Tres Excel sintéticos y guion comprobado de P09 a P10. Integrada por el PR #33 en `7d4c014`. [Validación en Docker](docs/guias/aceptacion-t26-datos-ficticios.md) |
 
 ### Evidencia de T-12
 
@@ -57,7 +63,7 @@ Ver [evidencia y comandos de Docker aislado](docs/guias/aceptacion-t12-docker.md
 
 ### Próximas tareas técnicas
 
-Consulta el [relevo de ingeniería](docs/05-backlog-demo/handover.md) para el estado de ambos frentes, la evidencia y la primera asignación del nuevo ingeniero. El [backlog de la demo](docs/05-backlog-demo/backlog-y-guion.md) mantiene las prioridades, horas y dependencias.
+Al corte del 30 de diciembre hay **26 de 28 tareas imprescindibles integradas**. Quedan T-27, entorno y respaldo, y T-28, ensayo integral. Consulta el [relevo de ingeniería](docs/05-backlog-demo/handover.md) para la distribución entre frentes y el [backlog de la demo](docs/05-backlog-demo/backlog-y-guion.md) para el calendario.
 
 ## 4. Dónde está cada cosa
 
@@ -67,7 +73,7 @@ Consulta el [relevo de ingeniería](docs/05-backlog-demo/handover.md) para el es
 | Tablas, columnas y por qué | `docs/02-modelo-de-datos/` (modelo v0.7, esquema v1.6, diccionario, pruebas SQL) |
 | IA conversacional (Gemini, RAG) | `docs/03-diseno-ia/diseno-ia.md` (v0.4) |
 | Pantallas (P01…P14), wireframes y sistema de diseño | `docs/04-experiencia/` (v0.3, `rumbo-tokens.json`) |
-| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.6) |
+| Tareas, horas, dependencias, plan por día y guion de la demo | `docs/05-backlog-demo/` (v0.7) |
 | Excel reales analizados y reglas de importación | `docs/06-datos-de-origen/` (los Excel reales **no** están en el repo) |
 | Conectar WhatsApp paso a paso | `docs/guias/conectar-whatsapp.md` |
 | Cómo levantar el backend, scripts, dependencias | `backend/README.md` |
@@ -90,20 +96,20 @@ frontend/src/                  # app/ (rutas, sesión, tema), api/, componentes/
 
 ## 5. Flujo de trabajo por tarea
 
-Es el método que se usó desde T-01. Funciona bien; mantenlo.
+El [procedimiento de integración](docs/guias/procedimiento-integracion-pr.md) detalla los comandos de PowerShell, la verificación y el tratamiento de bloqueos.
 
 1. **Leer** la fila de la tarea en `docs/05-backlog-demo/backlog-y-guion.md` y las HU/RN que cita en la especificación. Si una regla es ambigua o contradice otra, **preguntar a Paolo antes de construir**.
-2. **Rama** desde `main` actualizado: `t-13-envio`, `fix/<tema>`, `docs/<tema>`. Si conviene avanzar sobre una dependencia en revisión, conservar esa relación explícita. Tras un squash de la dependencia, preparar la rama desde `main` y aplicar solo los commits propios de la tarea antes de volver a probar.
+2. **Rama y worktree propios** desde `origin/main` actualizado. Si conviene avanzar sobre una dependencia en revisión, conservar esa relación explícita. Tras el squash de la dependencia, preparar la rama desde `main` y aplicar solo los commits propios de la tarea antes de volver a probar.
 3. **Implementar con pruebas.** Cada regla de negocio lleva su prueba. Las pruebas con base de datos usan el fixture `sesion` de `backend/tests/conftest.py`, que deshace todo al terminar.
 4. **Documentar en el mismo PR:**
    - si cambia una regla, la especificación (con su historial de versiones al final);
    - si hay comandos nuevos, el README que corresponda o la guía;
-   - el backlog: agregar el ID a `HECHAS` en `docs/05-backlog-demo/generar_backlog.py` y ejecutar `python docs/05-backlog-demo/generar_backlog.py`. **No editar a mano** `backlog-demo.csv` ni `backlog-y-guion.md`: se regeneran (el texto fijo está en `plantilla.md`).
+   - cambios de alcance del backlog, coordinados con quien mantiene el generador. Registrar en `HECHAS` las tareas después de verificar su integración en `main`. Actualizar las fuentes y ejecutar `python docs/05-backlog-demo/generar_backlog.py` para obtener el CSV y el backlog.
 5. **Revisar** antes del commit: `ruff format` y `ruff check` sobre los archivos tocados; en el frontend, `npm run tipos`. Buscar datos personales o el nombre de la universidad en el diff.
 6. **Commit** en formato Conventional Commits, en español, con pie `Refs: T-xx, RN-xx` (ver `CONTRIBUTING.md`).
-7. **Pull request** con dos secciones: **Qué cambia** y **Revisión**. Revisión es una lista que marca qué pruebas corrieron dónde y qué queda pendiente en Docker.
-8. **Paolo prueba en Docker** y pega el resultado. Si algo falla, pega el registro completo: se diagnostica desde ahí.
-9. **Squash merge** a `main` (un commit por tarea) y borrar la rama en GitHub.
+7. **Publicación y PR.** Antes del push, obtener la autorización expresa de Paolo para el SHA, el repositorio público y la rama de destino. Verificar el SHA, la rama, la URL efectiva de push de `origin` y el diff. En el PR adjuntar **Qué cambia** y **Revisión**, con el candidato, la base, el árbol probado y la evidencia.
+8. **Aprobación para integrar.** El Orquestador Maestro emite el dictamen del candidato, la base y el árbol probado. Paolo autoriza expresamente el squash después de la aceptación que corresponda.
+9. **Squash a `main`.** Verificar el candidato, la base y el árbol esperado. Si la rama partió de una base anterior, probar y cotejar el árbol combinado según la guía. Confirmar el estado del PR y el árbol integrado antes de registrar el cierre.
 
 Niveles de prueba:
 

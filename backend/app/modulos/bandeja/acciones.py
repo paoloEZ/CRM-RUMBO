@@ -230,6 +230,14 @@ def cerrar_conversacion(conversacion_id: Id, datos: SolicitudCierre, usuario: Us
     _exigir_permiso(acciones.cerrar)
     if datos.motivo == "resuelta" and acciones.resuelta is not None:
         raise HTTPException(422, acciones.resuelta)
+    if datos.motivo == "derivada" and not sesion.scalar(
+        text(
+            "SELECT EXISTS (SELECT 1 FROM derivacion WHERE conversacion_id = :id "
+            "AND unidad = 'plataforma' AND estado = 'enviada')"
+        ),
+        {"id": conversacion_id},
+    ):
+        raise HTTPException(422, "Confirma el envío a Plataforma antes de cerrar como derivada.")
     lead = fila["lead_vigente_id"] if datos.motivo == "resuelta" and fila["tipo_contacto"] == "prospecto" else None
     sesion.execute(
         text(

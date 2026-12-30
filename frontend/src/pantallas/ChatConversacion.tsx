@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "../api/cliente";
 import { AccionesConversacion, type PermisosAcciones, type ResultadoAccion } from "./AccionesConversacion";
 import { Compositor } from "./Compositor";
+import { DerivacionesConversacion } from "./DerivacionesConversacion";
 import { FichaContacto, type DatosFicha } from "./FichaContacto";
 import { formatoFecha, minutosRestantes, useReloj } from "./datosBandeja";
 
@@ -182,7 +183,11 @@ function VistaChat({
         </header>
         {detalle?.acciones && (
           <AccionesConversacion ruta={ruta} permisos={detalle.acciones}
-            alResultado={alResultado} mostrarFicha={mostrarFicha} />
+            alResultado={alResultado} mostrarFicha={mostrarFicha}
+            derivacion={anterior === null && detalle.ficha.editable && (
+              <DerivacionesConversacion key={id} ruta={ruta} telefono={detalle.ficha.telefono}
+                actualizar={actualizar} mostrarFicha={mostrarFicha} />
+            )} />
         )}
         {anterior !== null && <button type="button" className="boton boton--fantasma"
           onClick={() => abrirHistorial(null)}>Volver al chat actual</button>}

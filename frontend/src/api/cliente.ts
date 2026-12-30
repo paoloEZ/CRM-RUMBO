@@ -76,5 +76,6 @@ export const api = {
   get: <T>(ruta: string, signal?: AbortSignal) => solicitar<T>("GET", ruta, undefined, signal),
   post: <T>(ruta: string, cuerpo?: unknown) => solicitar<T>("POST", ruta, cuerpo),
   patch: <T>(ruta: string, cuerpo: unknown) => solicitar<T>("PATCH", ruta, cuerpo),
+  eliminar: (ruta: string) => solicitar<void>("DELETE", ruta),
   subir: <T>(ruta: string, archivo: File) => solicitar<T>("POST", ruta, archivo),
 };

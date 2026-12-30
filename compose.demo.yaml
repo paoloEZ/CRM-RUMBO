@@ -1,0 +1,49 @@
+# Usar junto con compose.yaml, un proyecto propio y un --env-file de prueba.
+services:
+  db:
+    labels:
+      rumbo.demo: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d crm"]
+
+  backend:
+    build:
+      args:
+        REQUISITOS: requirements.txt
+    command: ["sh", "-c", "alembic upgrade head && python scripts/cargar_catalogos.py --solo-si-vacio && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://crm_app:${CRM_APP_PASSWORD}@db:5432/${RUMBO_DEMO_BASE:-crm}
+      DATABASE_URL_REPORTES: postgresql+psycopg://metabase_lector:${METABASE_LECTOR_PASSWORD}@db:5432/${RUMBO_DEMO_BASE:-crm}
+      DATABASE_URL_MIGRACIONES: postgresql+psycopg://crm_migraciones:${CRM_MIGRACIONES_PASSWORD}@db:5432/${RUMBO_DEMO_BASE:-crm}
+    volumes: !reset []
+
+  frontend:
+    build:
+      dockerfile: Dockerfile.demo
+    environment: !reset {}
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/salud"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  tunel-demo:
+    image: cloudflare/cloudflared:2026.12.0
+    profiles: ["tunel-demo"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/token_tunel_demo"]
+    secrets:
+      - token_tunel_demo
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+secrets:
+  token_tunel_demo:
+    file: ./.env.tunel-demo-token

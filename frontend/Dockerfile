@@ -1,5 +1,5 @@
 # Imagen de desarrollo: servidor de Vite con recarga en caliente.
-# La imagen de producción (build estático) se arma en T-27.
+# Para el entorno de la demo se usa Dockerfile.demo.
 FROM node:24-alpine
 
 WORKDIR /app

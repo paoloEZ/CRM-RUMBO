@@ -7,10 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Imagen de desarrollo: incluye las herramientas de pruebas. La de producción llega en T-27.
+# Desarrollo instala las herramientas de prueba. La demo solo instala las dependencias de ejecución.
+ARG REQUISITOS=requirements-dev.txt
 COPY requirements.txt requirements-dev.txt requirements.lock ./
 # requirements.lock fija las versiones exactas: el entorno no cambia solo de un día para otro.
-RUN pip install -r requirements-dev.txt -c requirements.lock
+RUN pip install -r "$REQUISITOS" -c requirements.lock
 
 COPY . .
 

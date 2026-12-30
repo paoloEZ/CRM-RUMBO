@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.canales.meta import webhook as webhook_meta
+from app.modulos import repositorio
 from app.modulos.bandeja import acciones as acciones_bandeja
 from app.modulos.bandeja import consulta as consulta_bandeja
 from app.modulos.bandeja import disponibilidad, temporizadores, tiempo_real
@@ -90,6 +91,7 @@ def crear_aplicacion(config: Config | None = None) -> FastAPI:
     aplicacion.include_router(acciones_bandeja.router)
     aplicacion.include_router(ficha_bandeja.router)
     aplicacion.include_router(disponibilidad.router)
+    aplicacion.include_router(repositorio.router)
     aplicacion.include_router(tiempo_real.router)
     aplicacion.include_router(api_importaciones.router)
     aplicacion.include_router(api_importaciones.router_inscritos)

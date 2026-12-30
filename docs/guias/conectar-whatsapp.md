@@ -116,4 +116,4 @@ Cuando no estés probando, apaga el túnel con `docker compose stop tunel`.
 ## Después
 
 - **Coexistencia (RN-19):** con los números reales de las sedes, suscríbete también a **smb_message_echoes**. Así el CRM guarda lo que se responde desde la app WhatsApp Business o WhatsApp Web, marcado como "respondido desde la app". El historial que Meta sincroniza al conectar el número no se importa.
-- **Antes de la demo (T-27)**, el token temporal se reemplaza por uno permanente de un usuario del sistema, y el túnel rápido por uno con nombre fijo.
+- Para la demo, usa un token de usuario del sistema vigente y un túnel con URL fija. [Configuración de T-27](aceptacion-t27-docker.md#3-activar-la-url-fija-para-whatsapp)

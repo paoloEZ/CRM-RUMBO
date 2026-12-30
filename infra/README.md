@@ -1,6 +1,6 @@
 # Infraestructura
 
-Todo corre con **Docker Compose**. El archivo está en la raíz del repositorio ([`compose.yaml`](../compose.yaml)) para que alcance con `docker compose up`. Esta carpeta guarda lo que los contenedores necesitan: scripts de arranque de PostgreSQL y, más adelante, la configuración del túnel de Cloudflare.
+Todo corre con **Docker Compose**. El archivo base está en la raíz del repositorio ([`compose.yaml`](../compose.yaml)). Esta carpeta guarda los scripts de arranque de PostgreSQL y el script de respaldo de la demo.
 
 ## Servicios
 
@@ -65,7 +65,6 @@ docker compose exec db psql -U postgres -d crm
 docker compose down                   # detener todo (los datos quedan en los volúmenes)
 ```
 
-## Pendiente
+## Entorno de la demo
 
-- Túnel con nombre fijo para la demo, en lugar del túnel rápido de desarrollo: T-27. Guía del túnel rápido: [docs/guias/conectar-whatsapp.md](../docs/guias/conectar-whatsapp.md).
-- `compose.demo.yaml` con imágenes de producción (frontend estático, sin recarga): T-27.
+[`compose.demo.yaml`](../compose.demo.yaml) se aplica sobre el archivo base. Compila el frontend estático y ejecuta el backend sin recarga. El perfil `tunel-demo` conecta el nombre fijo de Cloudflare al puerto interno de webhooks. La [guía de T-27](../docs/guias/aceptacion-t27-docker.md) prepara el entorno de prueba, la URL fija y un respaldo que se puede restaurar en otro proyecto.
